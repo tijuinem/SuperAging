@@ -1,0 +1,57 @@
+{
+  "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
+  "appId": "com.zainder.superaging",
+  "productName": "SuperAging",
+  "copyright": "Copyright © 2026 @garba / www.zainder.com",
+  "directories": {
+    "output": "release",
+    "buildResources": "build"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "public/icon.ico",
+    "public/icon.png",
+    "build/icon.ico",
+    "package.json"
+  ],
+  "extraMetadata": {
+    "main": "electron/main.cjs"
+  },
+  "electronDist": "node_modules/electron/dist",
+  "win": {
+    "executableName": "SuperAging",
+    "icon": "build/icon.ico",
+    "requestedExecutionLevel": "asInvoker",
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      },
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ]
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowElevation": false,
+    "allowToChangeInstallationDirectory": false,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "SuperAging",
+    "uninstallDisplayName": "SuperAging",
+    "deleteAppDataOnUninstall": false,
+    "include": "build/installer.nsh",
+    "installerIcon": "build/installerIcon.ico",
+    "uninstallerIcon": "build/uninstallerIcon.ico",
+    "installerHeaderIcon": "build/icon.ico",
+    "artifactName": "${productName}-Setup-${version}.${ext}"
+  },
+  "portable": {
+    "requestExecutionLevel": "user",
+    "artifactName": "${productName}-Portable-${version}.${ext}"
+  }
+}

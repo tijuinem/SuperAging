@@ -1,0 +1,6 @@
+{
+  "name": "SuperAging",
+  "description": "Plataforma accesible de minijuegos cognitivos para personas mayores: cálculo mental, memoria, puzzles y agilidad mental. 100% offline y adaptable a cualquier dispositivo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

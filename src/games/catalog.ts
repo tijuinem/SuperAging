@@ -1,0 +1,376 @@
+import { GameDefinition } from '../types';
+
+import mathCover from '../assets/images/game_math_sums_1790780406367.jpg';
+import memoryCover from '../assets/images/game_memory_cards_1790780417963.jpg';
+import wordSearchCover from '../assets/images/game_word_search_1790780436845.jpg';
+import simonCover from '../assets/images/game_simon_sequence_1790780448344.jpg';
+import precisionCover from '../assets/images/game_precision_tap_1790854391799.jpg';
+import dualFocusCover from '../assets/images/game_dual_focus_1790854404316.jpg';
+import neuroRazerCover from '../assets/images/neurorazer_gameplay_cover_1791731711133.jpg';
+import neuroRazer2Cover from '../assets/images/neurorazer2_cover_1791816210109.jpg';
+import neuroRazer3Cover from '../assets/images/neurorazer3_cover_1791904663106.jpg';
+import tunelCover from '../assets/images/el_tunel_clean_1792056698996.jpg';
+import contenedoresCover from '../assets/images/contenedores_magicos_cover_1792248792077.jpg';
+import nBackCover from '../assets/images/dual_n_back_cover_1792335846781.jpg';
+import recogeObjetosCover from '../assets/images/recoge_objetos_clean_cover_1792484193238.jpg';
+import recogeNumerosCover from '../assets/images/recoge_numeros_cover_1792424531874.jpg';
+import escapeLaberintoCover from '../assets/images/escape_laberinto_cover_1792425732057.jpg';
+import sonidosAnimalesCover from '../assets/images/sonidos_animales_cover_1792482915115.jpg';
+import bombarderoCover from '../assets/images/el_bombardero_cover_1792510960522.jpg';
+import saltaFuegoCover from '../assets/images/salta_fuego_cover.jpg';
+import imagenClonadaCover from '../assets/images/imagen_clonada_cover.jpg';
+import simboloClonadoCover from '../assets/images/simbolo_clonado_cover.jpg';
+import verdadMentiraCover from '../assets/images/verdad_mentira_cover.jpg';
+import globoAscensoCover from '../assets/images/globo_ascenso_cover.jpg';
+import abueloVoladorCover from '../assets/images/abuelo_volador_cover.jpg';
+import elClasificadorCover from '../assets/images/el_clasificador_cover.jpg';
+import flexiMenteCover from '../assets/images/flexi_mente_cover.jpg';
+import atencionFraccionadaCover from '../assets/images/atencion_fraccionada_cover.jpg';
+import planificacionCover from '../assets/images/planificacion_cover.jpg';
+import conectaPuntosCover from '../assets/images/conecta_puntos_cover.jpg';
+import stroopCover from '../assets/images/stroop_colores_cover.jpg';
+import teleTenisCover from '../assets/images/tele_tenis_cover.jpg';
+import rompeParedesCover from '../assets/images/rompe_paredes_cover.jpg';
+import recogePastillasCover from '../assets/images/recoge_pastillas_cover.jpg';
+import escuadronEstelarCover from '../assets/images/escuadron_estelar_cover.jpg';
+import fotografoBarrioCover from '../assets/images/fotografo_barrio_cover.jpg';
+
+export const GAMES_CATALOG: GameDefinition[] = [
+  {
+    id: 'math-sums',
+    category: 'matematicos',
+    coverImage: mathCover,
+    iconName: 'Calculator',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse'],
+  },
+  {
+    id: 'neurorzer-car',
+    category: 'multitarea',
+    coverImage: neuroRazerCover,
+    iconName: 'Car',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['keyboard', 'touch', 'mouse'],
+  },
+  {
+    id: 'neurorzer-car-2',
+    category: 'multitarea',
+    coverImage: neuroRazer2Cover,
+    iconName: 'Car',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['keyboard', 'touch', 'mouse'],
+  },
+  {
+    id: 'neurorzer-car-3',
+    category: 'multitarea',
+    coverImage: neuroRazer3Cover,
+    iconName: 'Car',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['keyboard', 'touch', 'mouse'],
+  },
+  {
+    id: 'memory-cards',
+    category: 'logica',
+    coverImage: memoryCover,
+    iconName: 'Sparkles',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse'],
+  },
+  {
+    id: 'word-search',
+    category: 'puzzles',
+    coverImage: wordSearchCover,
+    iconName: 'FileText',
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse'],
+  },
+  {
+    id: 'simon-sequence',
+    category: 'arcade',
+    coverImage: simonCover,
+    iconName: 'Gamepad2',
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse', 'keyboard'],
+  },
+  {
+    id: 'precision-tap',
+    category: 'habilidad',
+    coverImage: precisionCover,
+    iconName: 'Target',
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse'],
+  },
+  {
+    id: 'dual-focus',
+    category: 'multitarea',
+    coverImage: dualFocusCover,
+    iconName: 'Layers',
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse', 'keyboard'],
+  },
+  {
+    id: 'el-tunel',
+    category: 'habilidad',
+    coverImage: tunelCover,
+    iconName: 'Zap',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['touch', 'mouse', 'keyboard'],
+  },
+  {
+    id: 'contenedores-magicos',
+    category: 'habilidad',
+    secondaryCategories: ['multitarea'],
+    coverImage: contenedoresCover,
+    iconName: 'Trash2',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse'],
+  },
+  {
+    id: 'recoge-objetos',
+    category: 'habilidad',
+    secondaryCategories: ['arcade'],
+    coverImage: recogeObjetosCover,
+    iconName: 'ShoppingBag',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['touch', 'mouse', 'keyboard'],
+  },
+  {
+    id: 'recoge-numeros',
+    category: 'habilidad',
+    secondaryCategories: ['matematicos', 'logica'],
+    coverImage: recogeNumerosCover,
+    iconName: 'Calculator',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['touch', 'mouse', 'keyboard'],
+  },
+  {
+    id: 'dual-n-back',
+    category: 'modo-serio',
+    secondaryCategories: ['multitarea', 'logica'],
+    coverImage: nBackCover,
+    iconName: 'Brain',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse', 'keyboard'],
+  },
+  {
+    id: 'el-clasificador',
+    category: 'modo-serio',
+    coverImage: elClasificadorCover,
+    iconName: 'Shapes',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse', 'keyboard'],
+  },
+  {
+    id: 'flexi-mente',
+    category: 'modo-serio',
+    secondaryCategories: ['logica'],
+    coverImage: flexiMenteCover,
+    iconName: 'Shuffle',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse', 'keyboard'],
+  },
+  {
+    id: 'atencion-fraccionada',
+    category: 'modo-serio',
+    secondaryCategories: ['logica'],
+    coverImage: atencionFraccionadaCover,
+    iconName: 'Crosshair',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse', 'keyboard'],
+  },
+  {
+    id: 'planificacion',
+    category: 'modo-serio',
+    secondaryCategories: ['logica'],
+    coverImage: planificacionCover,
+    iconName: 'ListChecks',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse', 'keyboard'],
+  },
+  {
+    id: 'conecta-puntos-letras',
+    category: 'modo-serio',
+    secondaryCategories: ['logica', 'habilidad'],
+    coverImage: conectaPuntosCover,
+    iconName: 'Route',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse'],
+  },
+  {
+    id: 'simon-animales',
+    category: 'habilidad',
+    secondaryCategories: ['arcade', 'logica'],
+    coverImage: sonidosAnimalesCover,
+    iconName: 'Volume2',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse'],
+  },
+  {
+    id: 'el-bombardero',
+    category: 'arcade',
+    secondaryCategories: ['multitarea', 'habilidad'],
+    coverImage: bombarderoCover,
+    iconName: 'Plane',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['keyboard', 'touch', 'mouse'],
+  },
+  {
+    id: 'salta-fuego',
+    category: 'habilidad',
+    secondaryCategories: ['arcade'],
+    coverImage: saltaFuegoCover,
+    iconName: 'Flame',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['keyboard', 'touch', 'mouse'],
+  },
+  {
+    id: 'globo-ascenso',
+    category: 'arcade',
+    secondaryCategories: ['habilidad'],
+    coverImage: globoAscensoCover,
+    iconName: 'Wind',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['keyboard', 'touch', 'mouse'],
+  },
+  {
+    id: 'abuelo-volador',
+    category: 'arcade',
+    secondaryCategories: ['habilidad'],
+    coverImage: abueloVoladorCover,
+    iconName: 'Feather',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['keyboard', 'touch', 'mouse'],
+  },
+  {
+    id: 'imagen-clonada',
+    category: 'logica',
+    secondaryCategories: ['puzzles'],
+    coverImage: imagenClonadaCover,
+    iconName: 'Copy',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse'],
+  },
+  {
+    id: 'simbolo-clonado',
+    category: 'logica',
+    secondaryCategories: ['puzzles', 'matematicos'],
+    coverImage: simboloClonadoCover,
+    iconName: 'Hash',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse'],
+  },
+  {
+    id: 'verdad-o-mentira',
+    category: 'logica',
+    secondaryCategories: ['multitarea', 'puzzles'],
+    coverImage: verdadMentiraCover,
+    iconName: 'HelpCircle',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse'],
+  },
+  {
+    id: 'escape-laberinto',
+    category: 'puzzles',
+    secondaryCategories: ['logica', 'habilidad'],
+    coverImage: escapeLaberintoCover,
+    iconName: 'Compass',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['mouse', 'touch', 'keyboard'],
+  },
+  {
+    id: 'dibuja-memoria',
+    category: 'habilidad',
+    secondaryCategories: ['logica'],
+    coverImage: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=800&q=80',
+    iconName: 'PenTool',
+    featured: true,
+    isComingSoon: true,
+    comingSoonDescription: 'Aparece un dibujo sencillo de pocas líneas o figuras geométricas. Tras memorizarlo, desaparece y debes dibujarlo de memoria en la pizarra táctil.',
+    engineType: 'drawing-board',
+    supportedInputs: ['mouse', 'touch'],
+  },
+  {
+    id: 'stroop-colores',
+    category: 'logica',
+    secondaryCategories: ['multitarea', 'habilidad'],
+    coverImage: stroopCover,
+    iconName: 'Palette',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse', 'keyboard'],
+  },
+  {
+    id: 'tele-tenis',
+    category: 'arcade',
+    secondaryCategories: ['multitarea'],
+    coverImage: teleTenisCover,
+    iconName: 'Gamepad2',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['keyboard', 'touch', 'mouse'],
+  },
+  {
+    id: 'rompe-paredes',
+    category: 'arcade',
+    secondaryCategories: ['habilidad'],
+    coverImage: rompeParedesCover,
+    iconName: 'BrickWall',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['mouse', 'touch', 'keyboard'],
+  },
+  {
+    id: 'recoge-pastillas',
+    category: 'arcade',
+    secondaryCategories: ['habilidad'],
+    coverImage: recogePastillasCover,
+    iconName: 'Pill',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['keyboard', 'touch', 'mouse'],
+  },
+  {
+    id: 'escuadron-estelar',
+    category: 'arcade',
+    secondaryCategories: ['habilidad'],
+    coverImage: escuadronEstelarCover,
+    iconName: 'Rocket',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['keyboard', 'touch', 'mouse'],
+  },
+  {
+    id: 'fotografo-barrio',
+    category: 'habilidad',
+    secondaryCategories: ['arcade'],
+    coverImage: fotografoBarrioCover,
+    iconName: 'Camera',
+    featured: true,
+    engineType: 'canvas-2d',
+    supportedInputs: ['keyboard', 'touch', 'mouse'],
+  },
+];

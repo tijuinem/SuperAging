@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+:root {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+/* Accessibility root scale adjustments */
+[data-font-size="large"] {
+  font-size: 112.5%;
+}
+
+[data-font-size="extra-large"] {
+  font-size: 125%;
+}
+
+/* High-contrast mode */
+[data-high-contrast="true"] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+[data-high-contrast="true"] .bg-slate-900,
+[data-high-contrast="true"] .bg-slate-850,
+[data-high-contrast="true"] .bg-slate-800 {
+  background-color: #09090b !important;
+  border-color: #facc15 !important;
+}
+
+/* Smooth transitions */
+button {
+  touch-action: manipulation;
+}
+
+/* Ventana sin marco (Electron): zona de arrastre nativa.
+   Todo lo interactivo dentro de la cabecera queda excluido automáticamente. */
+.app-drag {
+  -webkit-app-region: drag;
+}
+
+.app-drag button,
+.app-drag a,
+.app-drag input,
+.app-drag select,
+.app-drag textarea,
+.app-drag [role="button"],
+.app-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* Sonidos de Animales: el animal se mueve un poco al emitir su sonido,
+   en lugar de que la tarjeta se ilumine de color (estilo Simón). */
+@keyframes animal-speak {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translateY(-12px) rotate(-7deg) scale(1.14);
+  }
+  50% {
+    transform: translateY(0) rotate(6deg) scale(1.05);
+  }
+  75% {
+    transform: translateY(-7px) rotate(-5deg) scale(1.1);
+  }
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+}
+
+.animal-speak {
+  animation: animal-speak 0.42s ease-in-out infinite;
+  transform-origin: 50% 80%;
+}
+
