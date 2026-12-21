@@ -234,32 +234,32 @@ export const WordSearchGame: React.FC<WordSearchGameProps> = ({ lang = 'es', lon
   return (
     <div className="space-y-6 mx-auto pb-12 select-none">
       {/* Top Header Bar */}
-      <div className="bg-slate-800/90 p-6 rounded-2xl shadow-xl border border-slate-700/50 flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="bg-slate-800/90 p-4 sm:p-6 rounded-2xl shadow-xl border border-slate-700/50 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
           <button
             onClick={onBackToMenu}
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 active:bg-slate-500/50 rounded-xl font-bold text-slate-200 transition-all cursor-pointer group"
+            className="flex items-center gap-2 px-3 sm:px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 active:bg-slate-500/50 rounded-xl font-bold text-slate-200 transition-all cursor-pointer group shrink-0"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
             <span className="hidden sm:inline">{t.common.backToMenu}</span>
           </button>
           <div className="h-8 w-px bg-slate-700/50 mx-1 hidden sm:block"></div>
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-sky-500/20 rounded-xl border border-sky-400/20 shadow-inner">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2.5 bg-sky-500/20 rounded-xl border border-sky-400/20 shadow-inner shrink-0">
               <Search className="w-6 h-6 text-sky-400" />
             </div>
-            <div>
-              <h1 className="text-2xl font-black text-white tracking-tight leading-none">
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight leading-none truncate">
                 {t.games['word-search'].title}
               </h1>
-              <p className="text-sm font-bold text-sky-400/80 uppercase tracking-wider mt-1.5">
+              <p className="text-xs sm:text-sm font-bold text-sky-400/80 uppercase tracking-wide sm:tracking-wider mt-1.5 break-words">
                 {lang === 'es' ? 'Atención y Lenguaje' : lang === 'fr' ? 'Attention et Langage' : 'Attention & Language'}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0 ml-auto">
           {gameState === 'PLAYING' && (
             <button
               onClick={handleUseHint}

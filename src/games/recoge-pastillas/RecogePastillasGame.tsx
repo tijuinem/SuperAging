@@ -24,6 +24,7 @@ import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { speech } from '../../services/speech';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 type Level = 1 | 2 | 3;
 
@@ -219,6 +220,13 @@ const advanceActor = (
 export const RecogePastillasGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCompleted, longDescription }) => {
   const [level, setLevel] = useState<Level>(1);
   const [gameState, setGameState] = useState<'setup' | 'playing' | 'paused' | 'gameover'>('setup');
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'playing',
+    keepAwake: gameState === 'playing',
+    onHidden: () => setGameState('paused'),
+  });
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(START_LIVES);
   const [screenIndex, setScreenIndex] = useState(0);
@@ -1254,7 +1262,10 @@ export const RecogePastillasGame: React.FC<BaseGameProps> = ({ onBackToMenu, onG
               className="w-full h-auto touch-none cursor-pointer"
             />
 
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-slate-900/80 border border-slate-700/80 px-3 py-1.5 rounded-full text-xs text-slate-300 backdrop-blur-sm pointer-events-none whitespace-nowrap flex items-center gap-2">
+          </div>
+
+          <div className="flex flex-col items-center justify-center gap-2 px-2">
+            <div className="bg-slate-900/80 border border-slate-700/80 px-3 py-1.5 rounded-full text-xs text-slate-300 flex flex-wrap items-center justify-center gap-2 text-center">
               <Bird className="w-3.5 h-3.5 text-rose-300" />
               <span className="text-rose-300 font-bold">{cfg.crowCount}</span>
               <span className="text-slate-400">|</span>
@@ -1264,7 +1275,7 @@ export const RecogePastillasGame: React.FC<BaseGameProps> = ({ onBackToMenu, onG
             </div>
 
             {crowHideLeft > 0 && (
-              <div className="absolute top-12 left-1/2 -translate-x-1/2 bg-sky-500/20 border border-sky-400/60 px-3.5 py-1.5 rounded-full text-xs text-sky-100 backdrop-blur-sm pointer-events-none whitespace-nowrap flex items-center gap-2 animate-pulse">
+              <div className="bg-sky-500/20 border border-sky-400/60 px-3.5 py-1.5 rounded-full text-xs text-sky-100 flex flex-wrap items-center justify-center gap-2 text-center animate-pulse">
                 <Stethoscope className="w-3.5 h-3.5 text-sky-300" />
                 <span>
                   ¡Cita conseguida! Los pajarrakos se han ido{' '}
@@ -1298,7 +1309,7 @@ export const RecogePastillasGame: React.FC<BaseGameProps> = ({ onBackToMenu, onG
             <div />
           </div>
 
-          <div className="flex items-center justify-between text-xs text-slate-400 px-2 max-w-[420px] mx-auto">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-1 text-center text-xs text-slate-400 px-2 max-w-[420px] mx-auto">
             <span>Táctil: usa los botones o desliza el dedo sobre el laberinto</span>
             <span>Teclado: Flechas · W A S D</span>
           </div>
@@ -1382,9 +1393,9 @@ export const RecogePastillasGame: React.FC<BaseGameProps> = ({ onBackToMenu, onG
           <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
             <button
               onClick={handleStartGame}
-              className="w-full py-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-base shadow-lg transition active:scale-98 cursor-pointer flex items-center justify-center gap-2"
+              className="w-full px-5 py-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-base shadow-lg transition active:scale-98 cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              <RotateCcw className="w-5 h-5" />
+              <RotateCcw className="w-5 h-5 shrink-0" />
               <span>Jugar Otra Vez</span>
             </button>
 

@@ -18,6 +18,7 @@ import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { speech } from '../../services/speech';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 type Level = 1 | 2 | 3;
 type Side = 'left' | 'right';
@@ -89,6 +90,13 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 export const TeleTenisGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCompleted, longDescription }) => {
   const [level, setLevel] = useState<Level>(1);
   const [gameState, setGameState] = useState<'setup' | 'playing' | 'paused' | 'gameover'>('setup');
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'playing',
+    keepAwake: gameState === 'playing',
+    onHidden: () => setGameState('paused'),
+  });
   const [playerScore, setPlayerScore] = useState(0);
   const [cpuScore, setCpuScore] = useState(0);
   const [playerSide, setPlayerSide] = useState<Side>('left');
@@ -706,15 +714,15 @@ export const TeleTenisGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCom
   return (
     <div className="space-y-6 mx-auto pb-12 select-none">
       {/* Top Header Bar */}
-      <div className="bg-slate-800/90 p-6 rounded-2xl shadow-xl border border-slate-700/50 flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="bg-slate-800/90 p-4 sm:p-6 rounded-2xl shadow-xl border border-slate-700/50 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <div className="order-1 flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
           <button
             onClick={() => {
               sound.playClick();
               speech.stop();
               onBackToMenu();
             }}
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 active:bg-slate-500/50 rounded-xl font-bold text-slate-200 transition-all cursor-pointer group"
+            className="flex items-center gap-2 px-3 sm:px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 active:bg-slate-500/50 rounded-xl font-bold text-slate-200 transition-all cursor-pointer group shrink-0"
             aria-label="Volver al menú de juegos"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
@@ -723,12 +731,12 @@ export const TeleTenisGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCom
 
           <div className="h-8 w-px bg-slate-700/50 mx-1 hidden sm:block"></div>
 
-          <div>
-            <h1 className="text-2xl font-black text-white tracking-tight leading-none flex items-center gap-2">
-              <Gamepad2 className="w-6 h-6 text-amber-400" />
-              <span>Tele Tenis</span>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight leading-tight flex items-center gap-2">
+              <Gamepad2 className="w-5 h-5 sm:w-6 sm:h-6 text-amber-400 shrink-0" />
+              <span className="truncate">Tele Tenis</span>
             </h1>
-            <p className="text-sm font-bold text-amber-400/80 uppercase tracking-wider mt-1.5">
+            <p className="text-[11px] sm:text-sm font-bold text-amber-400/80 uppercase tracking-wide sm:tracking-wider mt-1 break-words">
               Coordinación y Multitarea Arcade
             </p>
           </div>
@@ -736,7 +744,7 @@ export const TeleTenisGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCom
 
         {/* HUD en juego */}
         {gameState === 'playing' && (
-          <div className="flex items-center gap-4 bg-slate-900/60 px-4 py-2 rounded-xl border border-slate-700/50 shadow-inner">
+          <div className="order-3 sm:order-2 w-full sm:w-auto flex flex-wrap items-center justify-center gap-3 sm:gap-4 bg-slate-900/60 px-3 sm:px-4 py-2 rounded-xl border border-slate-700/50 shadow-inner">
             <div className="text-center">
               <span className="text-[10px] uppercase font-bold text-slate-400 block leading-none mb-1">Tú</span>
               <span className="text-xl font-black text-amber-400 font-mono leading-none">{playerScore}</span>
@@ -785,7 +793,7 @@ export const TeleTenisGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCom
           </div>
         )}
 
-        <div className="flex items-center gap-2">
+        <div className="order-2 sm:order-3 flex items-center gap-2 shrink-0">
           <button
             onClick={() => {
               sound.playClick();
@@ -938,17 +946,14 @@ export const TeleTenisGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCom
               onPointerDown={handlePointerMove}
               className="w-full max-w-[900px] h-auto aspect-[900/520] touch-none cursor-ns-resize"
             />
-
-            <div className="absolute top-3 left-3 bg-slate-900/80 border border-slate-700/80 px-3 py-1.5 rounded-full text-xs text-slate-300 backdrop-blur-sm pointer-events-none">
-              {cfg.swap ? (
-                <span className="text-amber-300 font-bold">
-                  ¡Atento! El contador indica cuándo cambias de lado
-                </span>
-              ) : (
-                <span>Mueve tu pala con el ratón, el dedo o las flechas ↑ ↓</span>
-              )}
-            </div>
           </div>
+
+          {/* Instrucción de juego (fuera del lienzo para no tapar la pista) */}
+          <p className="text-center text-xs sm:text-sm font-bold text-amber-300/90 px-2">
+            {cfg.swap
+              ? '¡Atento! El contador te avisa de cuándo cambias de lado.'
+              : 'Mueve tu pala con el ratón, el dedo o las flechas ↑ ↓.'}
+          </p>
 
           {/* Controles grandes (accesibilidad táctil) */}
           <div className="grid grid-cols-2 gap-4">
@@ -984,7 +989,7 @@ export const TeleTenisGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCom
             </button>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-slate-400 px-2">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center text-xs text-slate-400 px-2">
             <span>Táctil: arrastra el dedo por la pista o usa SUBIR / BAJAR</span>
             <span>Teclado: Flechas ↑ ↓ · W · S</span>
           </div>
@@ -1047,41 +1052,41 @@ export const TeleTenisGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCom
               ))}
             </div>
 
-            <div className="grid grid-cols-3 gap-6 w-full max-w-2xl bg-slate-900/60 p-8 rounded-2xl border border-slate-700/50 shadow-inner">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 w-full max-w-2xl bg-slate-900/60 p-5 sm:p-8 rounded-2xl border border-slate-700/50 shadow-inner">
+              <div className="flex flex-col items-center">
                 <span className="text-slate-400 text-xs font-black uppercase tracking-widest mb-2">Puntuación</span>
-              <span className="text-2xl font-black text-amber-400">{playerScore * 100}</span>
+                <span className="text-2xl sm:text-3xl font-black text-amber-400">{playerScore * 100}</span>
+              </div>
+              <div className="flex flex-col items-center">
+                <span className="text-xs text-slate-400 uppercase font-bold tracking-widest mb-2">Tú</span>
+                <span className="text-2xl sm:text-3xl font-black text-emerald-400">{playerScore}</span>
+              </div>
+              <div className="flex flex-col items-center">
+                <span className="text-xs text-slate-400 uppercase font-bold tracking-widest mb-2">Rival</span>
+                <span className="text-2xl sm:text-3xl font-black text-rose-400">{cpuScore}</span>
+              </div>
             </div>
-            <div>
-              <span className="text-xs text-slate-400 uppercase font-bold block">Tú</span>
-              <span className="text-2xl font-black text-emerald-400">{playerScore}</span>
-            </div>
-            <div>
-              <span className="text-xs text-slate-400 uppercase font-bold block">Rival</span>
-              <span className="text-2xl font-black text-rose-400">{cpuScore}</span>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2 w-full max-w-2xl">
+              <button
+                onClick={handleStartGame}
+                className="w-full sm:flex-1 px-6 py-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-base sm:text-lg shadow-lg transition active:scale-98 cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                <RotateCcw className="w-5 h-5 shrink-0" />
+                <span>Jugar Otra Vez</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  sound.playClick();
+                  setGameState('setup');
+                }}
+                className="w-full sm:flex-1 px-6 py-4 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl text-base transition cursor-pointer whitespace-nowrap"
+              >
+                Cambiar Nivel
+              </button>
             </div>
           </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
-            <button
-              onClick={handleStartGame}
-              className="w-full py-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-base shadow-lg transition active:scale-98 cursor-pointer flex items-center justify-center gap-2"
-            >
-              <RotateCcw className="w-5 h-5" />
-              <span>Jugar Otra Vez</span>
-            </button>
-
-            <button
-              onClick={() => {
-                sound.playClick();
-                setGameState('setup');
-              }}
-              className="w-full py-4 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl text-sm transition cursor-pointer"
-            >
-              Cambiar Nivel
-            </button>
-          </div>
-        </div>
         </div>
       )}
 

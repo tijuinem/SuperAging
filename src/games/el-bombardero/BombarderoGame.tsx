@@ -20,6 +20,7 @@ import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { speech } from '../../services/speech';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 // ---------------------------------------------------------------------------
 // International ICAO Phonetic Alphabet
@@ -109,8 +110,15 @@ export const BombarderoGame: React.FC<BaseGameProps> = ({
   // Mode 2 (Medio): 4 radio codes, medium speed
   // Mode 3 (Difícil): 6 radio codes, higher speed, taller skyline
   const [level, setLevel] = useState<1 | 2 | 3>(1);
-  const [gameState, setGameState] = useState<'setup' | 'playing' | 'landing' | 'question' | 'gameover' | 'victory'>('setup');
+  const [gameState, setGameState] = useState<'setup' | 'playing' | 'landing' | 'question' | 'paused' | 'gameover' | 'victory'>('setup');
   const [showHelp, setShowHelp] = useState<boolean>(false);
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'playing',
+    keepAwake: gameState === 'playing',
+    onHidden: () => setGameState('paused'),
+  });
 
   // Stats & Scoring
   const [score, setScore] = useState<number>(0);
@@ -1257,12 +1265,15 @@ export const BombarderoGame: React.FC<BaseGameProps> = ({
               className="w-full max-w-[720px] h-auto aspect-[3/2] touch-none"
             />
 
-            {gameState === 'landing' && (
-              <div className="absolute top-6 px-6 py-2 rounded-full bg-emerald-500/90 text-slate-950 font-black text-sm uppercase tracking-wider shadow-xl animate-pulse">
+          </div>
+
+          {gameState === 'landing' && (
+            <div className="flex justify-center">
+              <div className="px-6 py-2 rounded-full bg-emerald-500/90 text-slate-950 font-black text-sm uppercase tracking-wider shadow-xl animate-pulse text-center">
                 ¡Pista despejada! Aterrizando el avión...
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Big Accessible Bomb Drop Button */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-850 p-4 rounded-2xl border border-slate-700">

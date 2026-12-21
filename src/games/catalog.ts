@@ -11,7 +11,9 @@ import neuroRazer2Cover from '../assets/images/neurorazer2_cover_1791816210109.j
 import neuroRazer3Cover from '../assets/images/neurorazer3_cover_1791904663106.jpg';
 import tunelCover from '../assets/images/el_tunel_clean_1792056698996.jpg';
 import contenedoresCover from '../assets/images/contenedores_magicos_cover_1792248792077.jpg';
-import nBackCover from '../assets/images/dual_n_back_cover_1792335846781.jpg';
+import nBackCover from '../assets/images/dual_n_back_serious_cover.jpg';
+import memoriaNumerosCover from '../assets/images/memoria_numeros_serious_cover.jpg';
+import bloquesEspacialesCover from '../assets/images/bloques_espaciales_serious_cover.jpg';
 import recogeObjetosCover from '../assets/images/recoge_objetos_clean_cover_1792484193238.jpg';
 import recogeNumerosCover from '../assets/images/recoge_numeros_cover_1792424531874.jpg';
 import escapeLaberintoCover from '../assets/images/escape_laberinto_cover_1792425732057.jpg';
@@ -212,6 +214,26 @@ export const GAMES_CATALOG: GameDefinition[] = [
     supportedInputs: ['touch', 'mouse'],
   },
   {
+    id: 'memoria-numeros',
+    category: 'modo-serio',
+    secondaryCategories: ['logica'],
+    coverImage: memoriaNumerosCover,
+    iconName: 'Hash',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse', 'keyboard'],
+  },
+  {
+    id: 'bloques-espaciales',
+    category: 'modo-serio',
+    secondaryCategories: ['logica'],
+    coverImage: bloquesEspacialesCover,
+    iconName: 'Grid3X3',
+    featured: true,
+    engineType: 'ui-reactive',
+    supportedInputs: ['touch', 'mouse'],
+  },
+  {
     id: 'simon-animales',
     category: 'habilidad',
     secondaryCategories: ['arcade', 'logica'],
@@ -308,8 +330,6 @@ export const GAMES_CATALOG: GameDefinition[] = [
     coverImage: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=800&q=80',
     iconName: 'PenTool',
     featured: true,
-    isComingSoon: true,
-    comingSoonDescription: 'Aparece un dibujo sencillo de pocas líneas o figuras geométricas. Tras memorizarlo, desaparece y debes dibujarlo de memoria en la pizarra táctil.',
     engineType: 'drawing-board',
     supportedInputs: ['mouse', 'touch'],
   },

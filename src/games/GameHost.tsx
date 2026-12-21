@@ -4,6 +4,7 @@ import { getGameComponent } from './registry';
 import { GAMES_CATALOG } from './catalog';
 import { translations } from '../i18n/translations';
 import { Sparkles, ArrowLeft, Target, Zap } from 'lucide-react';
+import { FullscreenButton } from '../components/FullscreenButton';
 
 interface GameHostProps extends BaseGameProps {
   gameId: string;
@@ -130,7 +131,19 @@ export const GameHost: React.FC<GameHostProps> = ({
         </div>
       }
     >
-      <div className="animate-in fade-in duration-200">
+      {/* Contenedor de la ZONA DE JUEGO: es lo que pasa a pantalla completa.
+          Incluye lienzo Y controles (ALETEAR, FRENAR, flechas...). */}
+      <div data-fs-root className="relative animate-in fade-in duration-200">
+        {/* Botón de pantalla completa: flota sobre el área de juego, en la misma
+            esquina donde se dibuja la cabecera de cada juego. Se oculta en
+            pantalla completa y al imprimir. */}
+        <div className="fullscreen-toggle fixed top-2.5 right-2.5 z-[60] print:hidden">
+          <FullscreenButton
+            label={t.common.fullscreen}
+            exitLabel={t.common.exitFullscreen}
+            className="shadow-xl backdrop-blur-sm"
+          />
+        </div>
         <Component
           lang={lang}
           longDescription={gameTrans?.longDescription}

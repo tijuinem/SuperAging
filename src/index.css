@@ -30,9 +30,92 @@ h1, h2, h3, h4, h5, h6 {
   border-color: #facc15 !important;
 }
 
+/* Safe areas (iPhone con notch y barra de gestos). En el resto de dispositivos son 0. */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+html {
+  background-color: #0f172a;
+}
+
+/* La cabecera fija respeta la muesca superior; el menú móvil, la barra de gestos inferior. */
+.app-drag {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Pantalla completa del área de juego ([data-fs-root] = lienzo + controles).
+   Se fija el alto al del viewport para que los lienzos responsivos crezcan en vez
+   de dejar barras negras, y se respetan las muescas. */
+[data-fs-root]:fullscreen {
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin: 0;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
+    max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+  background: #020617;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+[data-fs-root]:-webkit-full-screen {
+  width: 100vw;
+  height: 100dvh;
+  overflow-y: auto;
+  margin: 0;
+  background: #020617;
+  display: flex;
+  flex-direction: column;
+}
+
+/* El lienzo se escala por ANCHO Y ALTO: en fullscreen se reduce si hace falta para
+   que quepan también los controles (ALETEAR, FRENAR...) sin hacer scroll. */
+[data-fs-root]:fullscreen canvas,
+[data-fs-root]:-webkit-full-screen canvas {
+  max-height: calc(100dvh - 13rem);
+  width: auto;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Botón de pantalla completa: en escritorio flota sobre el juego, sin robar clics */
+[data-fs-root] > div:first-child {
+  pointer-events: none;
+}
+
+[data-fs-root] > div:first-child > button {
+  pointer-events: auto;
+}
+
+/* Dentro de pantalla completa no hace falta el botón de entrar (Esc/Salir basta) */
+[data-fs-root]:fullscreen .fullscreen-toggle,
+[data-fs-root]:-webkit-full-screen .fullscreen-toggle {
+  display: none;
+}
+
 /* Smooth transitions */
 button {
   touch-action: manipulation;
+}
+
+/* ---------------------------------------------------------------------------
+   Regla general de visualización de juegos en móvil (PWA).
+   Patrón de cabecera de cada juego:  flex flex-wrap items-center
+   justify-between gap-3 sm:gap-4  +  min-w-0/truncate en los textos largos.
+   Aquí garantizamos que la ZONA DE JUEGO ([data-fs-root], ver GameHost) nunca
+   genere desbordamiento horizontal ni scroll lateral en pantallas estrechas.
+   --------------------------------------------------------------------------- */
+[data-fs-root] {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 /* Ventana sin marco (Electron): zona de arrastre nativa.

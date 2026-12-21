@@ -15,11 +15,26 @@ export const translations = {
     appName: 'SuperAging',
     tagline: 'Juegos cognitivos accesibles y claros',
     heroTitle: 'Entrena tu mente a tu ritmo',
-    heroDesc: 'Minijuegos con botones grandes, números claros y sin prisas.',
+    heroDesc: 'Minijuegos con botones grandes, números claros, sin prisas y sin anuncios.',
     tutorials: tutorialsTranslations.es,
     offlineBadge: '100% Funcional sin Internet',
-    freeNoAds: 'Sin anuncios',
-    allDevices: 'Móvil, tablet y PC',
+    heroVersions: {
+      label: 'Versión:',
+      windows: {
+        name: 'Windows',
+        hint: 'Descarga desde SourceForge',
+        url: 'https://sourceforge.net/projects/superaging/',
+      },
+      web: {
+        name: 'Web',
+        devices: 'Android, iOS y tablets',
+        hint: 'Jugar online desde el navegador',
+        url: 'https://superaging.fancy-queen-d424.workers.dev/',
+      },
+      installNote: 'Recuerda que puedes instalarlo como app',
+      installCta: 'Instalar app',
+      installInstructions: 'Instrucciones de instalación',
+    },
     nav: {
       tutorials: 'Tutoriales',
       catalog: 'Modo Lúdico',
@@ -81,6 +96,9 @@ export const translations = {
       next: 'Siguiente',
       pageLabel: 'Página',
       moreResults: 'Siguiente para ver más resultados',
+      fullscreen: 'Pantalla completa',
+      exitFullscreen: 'Salir de pantalla completa',
+      fullscreenHint: 'Pulsa Esc o el botón para salir',
     },
     settingsModal: {
       title: 'Ajustes de Visibilidad',
@@ -103,7 +121,7 @@ export const translations = {
       title: 'Créditos & Versión',
       subtitle: 'Información técnica y metodológica de SuperAging',
       appVersionLabel: 'VERSIÓN DE LA APLICACIÓN',
-      appVersionValue: 'SuperAging v2.5',
+      appVersionValue: 'SuperAging v2.6.0',
       appBuild: 'Build 2026.10 • Estimulación Cognitiva Accesible y Verificada',
       badgeVerified: 'PWA / Verificado',
       badgeFreeTag: 'EDICIÓN LIBRE · COMUNIDAD',
@@ -315,6 +333,20 @@ export const translations = {
         shortDescription: 'Une con un trazo continuo los círculos en orden: números, o alternando números y letras, en el menor tiempo posible.',
         benefit: 'Velocidad de procesamiento visual, rastreo óculo-motor y alternancia cognitiva (TMT)',
       },
+      'memoria-numeros': {
+        title: 'Memoria de números',
+        shortDescription: 'Recuerda una serie de cifras y repítela en el mismo orden o al revés.',
+        longDescription:
+          'Memoriza una serie de cifras que aparecen una a una y repítela con el teclado en pantalla. En los niveles fáciles la serie es corta y en orden directo; en el nivel difícil debes repetirla al revés, empezando por la última cifra. Si aciertas, la serie se alarga un poco; si fallas, se acorta. Al final verás cuántas cifras has llegado a retener.',
+        benefit: 'Memoria auditiva-verbal, bucle fonológico y manipulación de secuencias numéricas',
+      },
+      'bloques-espaciales': {
+        title: 'Secuencia de bloques espaciales',
+        shortDescription: 'Observa qué bloques se iluminan en orden y tócalos en la misma secuencia.',
+        longDescription:
+          'Observa los bloques que se iluminan uno a uno y repite la secuencia tocándolos en el mismo orden. En el nivel difícil hay que reproducirla al revés, empezando por el último bloque encendido. Si aciertas, la secuencia crece; si fallas, se acorta. Entrena la memoria visual espacial, esa que usamos para recordar dónde hemos dejado las cosas.',
+        benefit: 'Memoria operativa visoespacial, agenda visoespacial y orientación espacial',
+      },
       'simon-animales': {
         title: 'Sonidos de Animales',
         shortDescription: 'Memoriza y repite secuencias sonoras con animales ilustrados.',
@@ -447,11 +479,26 @@ export const translations = {
     appName: 'SuperAging',
     tagline: 'Accessible and clear cognitive games',
     heroTitle: 'Train your mind at your own pace',
-    heroDesc: 'Mini-games with large buttons, clear numbers, and zero stress.',
+    heroDesc: 'Mini-games with large buttons, clear numbers, no rush and no ads.',
     tutorials: tutorialsTranslations.en,
     offlineBadge: '100% Offline Ready',
-    freeNoAds: 'No ads',
-    allDevices: 'Mobile, tablet & PC',
+    heroVersions: {
+      label: 'Version:',
+      windows: {
+        name: 'Windows',
+        hint: 'Download from SourceForge',
+        url: 'https://sourceforge.net/projects/superaging/',
+      },
+      web: {
+        name: 'Web',
+        devices: 'Android, iOS and tablets',
+        hint: 'Play online in your browser',
+        url: 'https://superaging.fancy-queen-d424.workers.dev/',
+      },
+      installNote: 'Remember you can install it as an app',
+      installCta: 'Install app',
+      installInstructions: 'Installation instructions',
+    },
     nav: {
       tutorials: 'Tutorials',
       catalog: 'Modo Lúdico',
@@ -513,6 +560,9 @@ export const translations = {
       next: 'Next',
       pageLabel: 'Page',
       moreResults: 'Next to see more results',
+      fullscreen: 'Full screen',
+      exitFullscreen: 'Exit full screen',
+      fullscreenHint: 'Press Esc or the button to exit',
     },
     settingsModal: {
       title: 'Display & Audio Settings',
@@ -535,7 +585,7 @@ export const translations = {
       title: 'Credits & Version',
       subtitle: 'Technical and methodological information of SuperAging',
       appVersionLabel: 'APPLICATION VERSION',
-      appVersionValue: 'SuperAging v2.5',
+      appVersionValue: 'SuperAging v2.6.0',
       appBuild: 'Build 2026.10 • Accessible Cognitive Stimulation Verified',
       badgeVerified: 'PWA / Verified',
       badgeFreeTag: 'FREE EDITION · COMMUNITY',
@@ -747,6 +797,20 @@ export const translations = {
         shortDescription: 'Draw a continuous trail joining the circles in order: numbers, or alternating numbers and letters, as fast as you can.',
         benefit: 'Visual processing speed, eye-hand tracking & cognitive alternation (TMT)',
       },
+      'memoria-numeros': {
+        title: 'Number Memory',
+        shortDescription: 'Remember a series of digits and repeat it in the same order or backwards.',
+        longDescription:
+          'Memorise a series of digits that appear one by one and repeat it using the on-screen keypad. On the easier levels the series is short and in forward order; on the hard level you must repeat it backwards, starting with the last digit. A correct answer makes the series a little longer; a mistake makes it shorter. At the end you will see how many digits you managed to hold.',
+        benefit: 'Auditory-verbal memory, phonological loop and manipulation of number sequences',
+      },
+      'bloques-espaciales': {
+        title: 'Spatial Block Sequence',
+        shortDescription: 'Watch which blocks light up in order and tap them in the same sequence.',
+        longDescription:
+          'Watch the blocks light up one by one and repeat the sequence by tapping them in the same order. On the hard level you must reproduce it backwards, starting with the last block that lit up. A correct answer makes the sequence grow; a mistake makes it shorter. It trains visual-spatial memory, the one we use to remember where we left things.',
+        benefit: 'Visuospatial working memory, visuospatial sketchpad and spatial orientation',
+      },
       'simon-animales': {
         title: 'Animal Sounds',
         shortDescription: 'Memorize and repeat sound sequences with illustrated animals.',
@@ -880,11 +944,26 @@ export const translations = {
     appName: 'SuperAging',
     tagline: 'Jeux cognitifs accessibles et clairs',
     heroTitle: 'Entraînez votre esprit à votre rythme',
-    heroDesc: 'Mini-jeux avec grands boutons, chiffres lisibles et sans stress.',
+    heroDesc: 'Mini-jeux avec grands boutons, chiffres lisibles, sans stress et sans publicité.',
     tutorials: tutorialsTranslations.fr,
     offlineBadge: '100% Fonctionnel Hors-Ligne',
-    freeNoAds: 'Sans publicité',
-    allDevices: 'Mobile, tablette et PC',
+    heroVersions: {
+      label: 'Version :',
+      windows: {
+        name: 'Windows',
+        hint: 'Télécharger depuis SourceForge',
+        url: 'https://sourceforge.net/projects/superaging/',
+      },
+      web: {
+        name: 'Web',
+        devices: 'Android, iOS et tablettes',
+        hint: 'Jouer en ligne dans le navigateur',
+        url: 'https://superaging.fancy-queen-d424.workers.dev/',
+      },
+      installNote: 'Vous pouvez l’installer comme application',
+      installCta: 'Installer l’application',
+      installInstructions: 'Instructions d’installation',
+    },
     nav: {
       tutorials: 'Tutoriels',
       catalog: 'Modo Lúdico',
@@ -946,6 +1025,9 @@ export const translations = {
       next: 'Suivant',
       pageLabel: 'Page',
       moreResults: 'Suivant pour voir plus de résultats',
+      fullscreen: 'Plein écran',
+      exitFullscreen: 'Quitter le plein écran',
+      fullscreenHint: 'Appuyez sur Échap ou le bouton pour quitter',
     },
     settingsModal: {
       title: 'Paramètres d\'Affichage',
@@ -968,7 +1050,7 @@ export const translations = {
       title: 'Crédits & Version',
       subtitle: 'Informations techniques et méthodologiques de SuperAging',
       appVersionLabel: 'VERSION DE L\'APPLICATION',
-      appVersionValue: 'SuperAging v2.5',
+      appVersionValue: 'SuperAging v2.6.0',
       appBuild: 'Build 2026.10 • Stimulation Cognitive Accessible et Vérifiée',
       badgeVerified: 'PWA / Vérifié',
       badgeFreeTag: 'ÉDITION LIBRE · COMMUNAUTÉ',
@@ -1179,6 +1261,20 @@ export const translations = {
         title: 'Reliez points et lettres',
         shortDescription: 'Tracez une ligne continue en reliant les cercles dans l\'ordre : chiffres, ou en alternant chiffres et lettres, le plus vite possible.',
         benefit: 'Vitesse de traitement visuel, poursuite oculo-motrice et alternance cognitive (TMT)',
+      },
+      'memoria-numeros': {
+        title: 'Mémoire des nombres',
+        shortDescription: 'Retenez une série de chiffres et répétez-la dans le même ordre ou à l’envers.',
+        longDescription:
+          'Mémorisez une série de chiffres qui apparaissent un à un et répétez-la avec le clavier à l’écran. Aux niveaux faciles la série est courte et dans l’ordre direct ; au niveau difficile vous devez la répéter à l’envers, en commençant par le dernier chiffre. Une bonne réponse allonge un peu la série ; une erreur la raccourcit. À la fin, vous verrez combien de chiffres vous avez réussi à retenir.',
+        benefit: 'Mémoire auditive-verbale, boucle phonologique et manipulation de séquences numériques',
+      },
+      'bloques-espaciales': {
+        title: 'Séquence de blocs spatiaux',
+        shortDescription: 'Observez quels blocs s’allument dans l’ordre et touchez-les dans la même séquence.',
+        longDescription:
+          'Observez les blocs qui s’allument un à un et répétez la séquence en les touchant dans le même ordre. Au niveau difficile il faut la reproduire à l’envers, en commençant par le dernier bloc allumé. Une bonne réponse allonge la séquence ; une erreur la raccourcit. Cela entraîne la mémoire visuo-spatiale, celle qui nous sert à nous rappeler où nous avons posé les choses.',
+        benefit: 'Mémoire de travail visuo-spatiale, agenda visuo-spatial et orientation spatiale',
       },
       'simon-animales': {
         title: 'Sons d\'Animaux',

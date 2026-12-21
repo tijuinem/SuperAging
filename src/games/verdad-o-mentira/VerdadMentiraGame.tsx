@@ -6,6 +6,7 @@ import { speech } from '../../services/speech';
 import { storage } from '../../services/storage';
 import { translations } from '../../i18n/translations';
 import { useGameTimeouts } from '../../hooks/useGameTimeouts';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 /**
  * ---------------------------------------------------------------------------
@@ -227,9 +228,9 @@ export const VerdadMentiraGame: React.FC<BaseGameProps> = ({
 }) => {
   const t = translations[lang] || translations.es;
   const L = TEXTS[lang] || TEXTS.es;
-  const { setSafeTimeout, clearAllTimeouts } = useGameTimeouts();
+  const { setSafeTimeout, clearAllTimeouts, cancelPending } = useGameTimeouts();
 
-  const [gameState, setGameState] = useState<'SETUP' | 'PLAYING' | 'SUMMARY'>('SETUP');
+  const [gameState, setGameState] = useState<'SETUP' | 'PLAYING' | 'PAUSED' | 'SUMMARY'>('SETUP');
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('easy');
   const [round, setRound] = useState(1);
   const [hits, setHits] = useState(0);
@@ -241,6 +242,17 @@ export const VerdadMentiraGame: React.FC<BaseGameProps> = ({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const hitsRef = useRef(0);
   const scoreRef = useRef(0);
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  // Ojo: en móvil, el timer de ronda se congela solo si no estamos jugando.
+  usePageVisibilityGuard({
+    active: gameState === 'PLAYING',
+    keepAwake: gameState === 'PLAYING',
+    onHidden: () => {
+      cancelPending();
+      setGameState('PAUSED');
+    },
+  });
 
   const buildGameRound = useCallback((diff: DifficultyLevel): TruthRound => {
     const isTrue = Math.random() > 0.5;
@@ -363,27 +375,27 @@ export const VerdadMentiraGame: React.FC<BaseGameProps> = ({
   return (
     <div className="space-y-6 mx-auto pb-12 select-none">
       {/* Cabecera */}
-      <div className="bg-slate-800/90 p-6 rounded-2xl shadow-xl border border-slate-700/50 flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="bg-slate-800/90 p-4 sm:p-6 rounded-2xl shadow-xl border border-slate-700/50 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
           <button
             onClick={onBackToMenu}
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 active:bg-slate-500/50 rounded-xl font-bold text-slate-200 transition-all cursor-pointer group"
+            className="flex items-center gap-2 px-3 sm:px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 active:bg-slate-500/50 rounded-xl font-bold text-slate-200 transition-all cursor-pointer group shrink-0"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-            <span>{t.common.backToMenu}</span>
+            <span className="hidden sm:inline">{t.common.backToMenu}</span>
           </button>
           <div className="h-8 w-px bg-slate-700/50 mx-1 hidden sm:block"></div>
-          <div>
-            <h1 className="text-2xl font-black text-white tracking-tight leading-none">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight leading-none truncate">
               {t.games['verdad-o-mentira'].title}
             </h1>
-            <p className="text-sm font-bold text-amber-400/80 uppercase tracking-wider mt-1.5">
+            <p className="text-xs sm:text-sm font-bold text-amber-400/80 uppercase tracking-wide sm:tracking-wider mt-1.5 break-words">
               {lang === 'es' ? 'Lógica y Stroop' : lang === 'fr' ? 'Logique et Stroop' : 'Logic & Stroop'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0 ml-auto">
           {gameState === 'PLAYING' && (
             <div className="flex items-center gap-4 bg-slate-900/60 px-4 py-2 rounded-xl border border-slate-700/50 shadow-inner">
               <div className="text-right">
@@ -510,6 +522,35 @@ export const VerdadMentiraGame: React.FC<BaseGameProps> = ({
             >
               <X className="w-10 h-10" />
               {L.no}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* VISTA: PAUSA */}
+      {gameState === 'PAUSED' && (
+        <div className="bg-slate-800/80 border border-slate-700/80 rounded-3xl p-8 sm:p-12 space-y-10 shadow-2xl text-center">
+          <div className="flex flex-col items-center justify-center text-center space-y-8">
+            <div className="w-20 h-20 rounded-3xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400 shadow-lg shadow-amber-900/20">
+              <Timer className="w-12 h-12" />
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-4xl font-black text-white tracking-tight">Partida en pausa</h2>
+              <p className="text-slate-300 text-lg max-w-2xl mx-auto">
+                Has salido de la aplicación. Pulsa para seguir en la ronda {round} con el tiempo que te quedaba.
+              </p>
+            </div>
+
+            <button
+              onClick={() => {
+                sound.playClick();
+                setGameState('PLAYING');
+              }}
+              className="px-10 py-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-lg rounded-xl shadow-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2"
+            >
+              <Timer className="w-5 h-5" />
+              {t.common.startPlaying}
             </button>
           </div>
         </div>

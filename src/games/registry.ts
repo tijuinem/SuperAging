@@ -200,6 +200,21 @@ export const GAME_REGISTRY: Record<string, GameRegistryEntry> = {
       import('./fotografo-barrio/FotografoBarrioGame').then(m => ({ default: m.FotografoBarrioGame }))
     ),
   },
+  'dibuja-memoria': {
+    component: React.lazy(() =>
+      import('./dibuja-memoria/DibujaMemoriaGame').then(m => ({ default: m.DibujaMemoriaGame }))
+    ),
+  },
+  'memoria-numeros': {
+    component: React.lazy(() =>
+      import('./memoria-numeros/MemoriaNumerosGame').then(m => ({ default: m.MemoriaNumerosGame }))
+    ),
+  },
+  'bloques-espaciales': {
+    component: React.lazy(() =>
+      import('./bloques-espaciales/BloquesEspacialesGame').then(m => ({ default: m.BloquesEspacialesGame }))
+    ),
+  },
 };
 
 export function getGameComponent(gameId: string): GameComponentType | null {

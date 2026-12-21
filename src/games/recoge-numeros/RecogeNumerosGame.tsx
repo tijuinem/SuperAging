@@ -17,6 +17,7 @@ import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { speech } from '../../services/speech';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 interface FallingNumber {
   id: number;
@@ -60,6 +61,13 @@ export const RecogeNumerosGame: React.FC<BaseGameProps> = ({
   // Game state
   const [level, setLevel] = useState<1 | 2 | 3>(1);
   const [gameState, setGameState] = useState<'setup' | 'playing' | 'paused' | 'checkpoint' | 'gameover'>('setup');
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'playing',
+    keepAwake: gameState === 'playing',
+    onHidden: () => setGameState('paused'),
+  });
   const [score, setScore] = useState<number>(0);
   const [totalCaught, setTotalCaught] = useState<number>(0);
   const [missedCount, setMissedCount] = useState<number>(0);
@@ -878,8 +886,8 @@ export const RecogeNumerosGame: React.FC<BaseGameProps> = ({
       {gameState === 'playing' && (
         <div className="space-y-4">
           {/* Numbers Collected In Current Batch Bar */}
-          <div className="bg-slate-800/80 p-3 sm:p-4 rounded-2xl border border-slate-700/80 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
+          <div className="bg-slate-800/80 p-3 sm:p-4 rounded-2xl border border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0 text-xs font-bold text-slate-300">
               <Calculator className="w-4 h-4 text-amber-400" />
               <span>Números en esta tanda ({batchNumbers.length}/{checkpointInterval}):</span>
             </div>
@@ -913,7 +921,7 @@ export const RecogeNumerosGame: React.FC<BaseGameProps> = ({
             />
           </div>
 
-          <div className="flex items-center justify-between text-xs text-slate-400 px-2">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-1 text-center text-xs text-slate-400 px-2">
             <span>Arrastra la cesta con el dedo o ratón</span>
             <span>Teclado: Flechas ← / → o teclas A / D</span>
           </div>

@@ -24,6 +24,7 @@ import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { speech } from '../../services/speech';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 // ---------------------------------------------------------------------------
 // Maze Data Types
@@ -276,7 +277,7 @@ export const EscapeLaberintoGame: React.FC<BaseGameProps> = ({
 }) => {
   // Game Setup & Level
   const [level, setLevel] = useState<1 | 2 | 3>(1);
-  const [gameState, setGameState] = useState<'setup' | 'playing' | 'victory'>('setup');
+  const [gameState, setGameState] = useState<'setup' | 'playing' | 'paused' | 'victory'>('setup');
   const [showHelp, setShowHelp] = useState<boolean>(false);
   const [showHint, setShowHint] = useState<boolean>(false);
 
@@ -293,6 +294,13 @@ export const EscapeLaberintoGame: React.FC<BaseGameProps> = ({
   const [mazeGrid, setMazeGrid] = useState<MazeCell[][]>([]);
   const [shortestPath, setShortestPath] = useState<{ col: number; row: number }[]>([]);
 
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'playing',
+    keepAwake: gameState === 'playing',
+    onHidden: () => setGameState('paused'),
+  });
+
   // Canvas Refs & Dimensions
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const timerIntervalRef = useRef<number | null>(null);
@@ -300,6 +308,7 @@ export const EscapeLaberintoGame: React.FC<BaseGameProps> = ({
 
   // Target Exit
   const config = LEVEL_CONFIGS[level];
+
   const targetCol = config.cols - 1;
   const targetRow = config.rows - 1;
 

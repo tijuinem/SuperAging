@@ -19,6 +19,7 @@ import {
 import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 /**
  * FlexiMente · Cambio de Regla
@@ -152,7 +153,7 @@ const ShapeCard: React.FC<{
 
 export const FlexiMenteGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCompleted }) => {
   const [level, setLevel] = useState<LevelId>(1);
-  const [gameState, setGameState] = useState<'setup' | 'playing' | 'gameover'>('setup');
+  const [gameState, setGameState] = useState<'setup' | 'playing' | 'paused' | 'gameover'>('setup');
   const [activeCard, setActiveCard] = useState<ShapeCardData>(LEFT_CARD);
   const [streak, setStreak] = useState(0);
   const [threshold, setThreshold] = useState(6);
@@ -166,6 +167,18 @@ export const FlexiMenteGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCo
   const [rulePulse, setRulePulse] = useState(false);
   const [fluency, setFluency] = useState<number>(0);
   const [soundMuted, setSoundMuted] = useState(false);
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'playing',
+    keepAwake: gameState === 'playing',
+    onHidden: () => {
+      clearTimers();
+      engineRef.current.running = false;
+      engineRef.current.locked = true;
+      setGameState('paused');
+    },
+  });
 
   const engineRef = useRef({
     running: false,
@@ -651,15 +664,17 @@ export const FlexiMenteGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCo
             )}
           </div>
 
-          {/* Mesa de trabajo: fondo crema neutro */}
-          <div className="relative w-full rounded-3xl bg-[#FBF7EF] border-4 border-stone-200 shadow-inner p-5 sm:p-7">
-            {/* Aviso de cambio de regla (solo Nivel 1) */}
-            {notice && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-2xl bg-violet-600 text-white font-black text-xs sm:text-sm shadow-xl border border-violet-300/40 whitespace-nowrap">
+          {/* Aviso de cambio de regla (solo Nivel 1) */}
+          {notice && (
+            <div className="flex justify-center">
+              <div className="px-4 py-2 rounded-2xl bg-violet-600 text-white font-black text-xs sm:text-sm shadow-xl border border-violet-300/40 text-center">
                 {notice}
               </div>
-            )}
+            </div>
+          )}
 
+          {/* Mesa de trabajo: fondo crema neutro */}
+          <div className="relative w-full rounded-3xl bg-[#FBF7EF] border-4 border-stone-200 shadow-inner p-5 sm:p-7">
             {/* Cartas de referencia */}
             <div className="flex items-start justify-center gap-6 sm:gap-14 pt-6 pb-4">
               <div className="flex flex-col items-center gap-2">
@@ -738,6 +753,33 @@ export const FlexiMenteGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCo
               Cambiar nivel
             </button>
           </div>
+        </div>
+      )}
+
+      {/* VISTA 2b: PAUSA */}
+      {gameState === 'paused' && (
+        <div className="bg-slate-800/90 border border-slate-700/80 rounded-3xl p-6 sm:p-10 space-y-8 shadow-xl text-center mx-auto">
+          <div className="w-16 h-16 rounded-2xl bg-amber-400/20 text-amber-400 mx-auto flex items-center justify-center shadow-lg border border-amber-400/30">
+            <Play className="w-9 h-9" />
+          </div>
+          <div className="space-y-3">
+            <h2 className="text-3xl font-black text-white">Partida en pausa</h2>
+            <p className="text-slate-300 text-sm">
+              Has salido de la aplicación. Pulsa para continuar descubriendo la regla actual.
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              sound.playClick();
+              engineRef.current.running = true;
+              engineRef.current.locked = false;
+              setGameState('playing');
+            }}
+            className="px-8 py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-base transition-colors cursor-pointer inline-flex items-center gap-2"
+          >
+            <Play className="w-5 h-5" />
+            Continuar
+          </button>
         </div>
       )}
 

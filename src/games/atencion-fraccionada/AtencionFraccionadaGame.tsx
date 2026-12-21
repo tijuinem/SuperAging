@@ -20,6 +20,7 @@ import {
 import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 /**
  * Atención Fraccionada · Attention Network Test (ANT)
@@ -89,6 +90,7 @@ const FIXATION_MS = 500;
 const CUE_MS: Record<LevelId, number> = { 1: 450, 2: 150, 3: 150 };
 const GAP_MS: Record<LevelId, number> = { 1: 0, 2: 120, 3: 120 };
 const FEEDBACK_MS = 650;
+const STEP_MS = FEEDBACK_MS + 120;
 
 const POS_CLASS: Record<Pos, string> = {
   center: 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2',
@@ -191,7 +193,7 @@ const FixationCross: React.FC = () => (
 
 export const AtencionFraccionadaGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCompleted }) => {
   const [level, setLevel] = useState<LevelId>(1);
-  const [stage, setStage] = useState<'setup' | 'playing' | 'gameover'>('setup');
+  const [stage, setStage] = useState<'setup' | 'playing' | 'paused' | 'gameover'>('setup');
   const [arrows, setArrows] = useState<{ pos: Pos; flanker: FlankerType; direction: Direction; pulse: boolean } | null>(null);
   const [cue, setCue] = useState<Pos | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -205,6 +207,22 @@ export const AtencionFraccionadaGame: React.FC<BaseGameProps> = ({ onBackToMenu,
   const [avgRt, setAvgRt] = useState(0);
   const [conflict, setConflict] = useState<number | null>(null);
   const [soundMuted, setSoundMuted] = useState(false);
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: stage === 'playing',
+    keepAwake: stage === 'playing',
+    onHidden: () => {
+      clearTimer();
+      engineRef.current.running = false;
+      engineRef.current.phase = 'idle';
+      setArrows(null);
+      setCue(null);
+      setFeedback(null);
+      setNotice(null);
+      setStage('paused');
+    },
+  });
 
   const engineRef = useRef({
     running: false,
@@ -345,6 +363,11 @@ export const AtencionFraccionadaGame: React.FC<BaseGameProps> = ({ onBackToMenu,
         if (!en.running) return;
         setFeedback(null);
         setNotice(null);
+        // Al volver de una pausa el ensayo ya estaba resuelto: se pasa al siguiente
+        if (e.trial >= e.totalTrials) {
+          finishRef.current();
+          return;
+        }
         startTrialRef.current();
       });
     },
@@ -583,24 +606,24 @@ export const AtencionFraccionadaGame: React.FC<BaseGameProps> = ({ onBackToMenu,
   return (
     <div className="space-y-6 mx-auto pb-12 select-none">
       {/* Barra superior */}
-      <div className="bg-slate-800/90 p-6 rounded-2xl shadow-xl border border-slate-700/50 flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="bg-slate-800/90 p-4 sm:p-6 rounded-2xl shadow-xl border border-slate-700/50 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
           <button
             onClick={handleBack}
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 active:bg-slate-500/50 rounded-xl font-bold text-slate-200 transition-all cursor-pointer group"
+            className="flex items-center gap-2 px-3 sm:px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 active:bg-slate-500/50 rounded-xl font-bold text-slate-200 transition-all cursor-pointer group shrink-0"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-            <span>Volver</span>
+            <span className="hidden sm:inline">Volver</span>
           </button>
 
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-black text-white tracking-tight">Atención Fraccionada</h1>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight truncate">Atención Fraccionada</h1>
               <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase bg-sky-500/20 text-sky-300 border border-sky-400/30">
                 Atención
               </span>
             </div>
-            <p className="text-sm text-slate-400 font-medium">
+            <p className="text-xs sm:text-sm text-slate-400 font-medium break-words">
               {stage === 'playing'
                 ? `${cfg.name} · Mira solo la flecha central`
                 : 'Redes atencionales · Adaptación del ANT'}
@@ -608,7 +631,7 @@ export const AtencionFraccionadaGame: React.FC<BaseGameProps> = ({ onBackToMenu,
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0 ml-auto">
           <button
             onClick={() => {
               sound.playClick();
@@ -787,17 +810,20 @@ export const AtencionFraccionadaGame: React.FC<BaseGameProps> = ({ onBackToMenu,
               </div>
             )}
 
-            {/* Aviso (p. ej. falta de respuesta) */}
-            {notice && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-2xl bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-xl whitespace-nowrap">
+          </div>
+
+          {/* Aviso (p. ej. falta de respuesta) */}
+          {notice && (
+            <div className="flex justify-center">
+              <div className="px-4 py-2 rounded-2xl bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-xl text-center">
                 {notice}
               </div>
-            )}
-
-            {/* Instrucción de foco */}
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[11px] font-black uppercase tracking-widest text-slate-400 select-none">
-              Mira solo la flecha central
             </div>
+          )}
+
+          {/* Instrucción de foco */}
+          <div className="text-[11px] font-black uppercase tracking-widest text-slate-400 text-center select-none">
+            Mira solo la flecha central
           </div>
 
           {/* Botones grandes de respuesta */}
@@ -838,6 +864,33 @@ export const AtencionFraccionadaGame: React.FC<BaseGameProps> = ({ onBackToMenu,
               Cambiar nivel
             </button>
           </div>
+        </div>
+      )}
+
+      {/* VISTA PAUSA */}
+      {stage === 'paused' && (
+        <div className="bg-slate-800/80 border border-slate-700/80 rounded-3xl p-8 sm:p-12 space-y-8 shadow-2xl text-center">
+          <div className="w-20 h-20 rounded-3xl bg-amber-400/20 text-amber-400 mx-auto flex items-center justify-center shadow-lg border border-amber-400/30">
+            <Clock className="w-10 h-10" />
+          </div>
+          <div className="space-y-3">
+            <h2 className="text-3xl font-black text-white">Partida en pausa</h2>
+            <p className="text-slate-300 text-base max-w-xl mx-auto">
+              Has salido de la aplicación. Pulsa para continuar en el ensayo {trialIndex} de {totalTrials}.
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              sound.playClick();
+              setStage('playing');
+              engineRef.current.running = true;
+              schedule(600, () => startTrialRef.current());
+            }}
+            className="px-10 py-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-lg transition-colors cursor-pointer inline-flex items-center gap-2"
+          >
+            <Play className="w-5 h-5" />
+            Continuar
+          </button>
         </div>
       )}
 

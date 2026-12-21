@@ -13,6 +13,7 @@ import { AccessibilityModal } from './components/AccessibilityModal';
 import { CreditsModal } from './components/CreditsModal';
 import { LegalModal } from './components/LegalModal';
 import { DonateModal } from './components/DonateModal';
+import { InstallGuideModal } from './components/InstallGuideModal';
 import { TutorialsHub } from './components/tutorials/TutorialsHub';
 import { SeriousModeHub } from './components/serious-mode/SeriousModeHub';
 import { GameHost } from './games/GameHost';
@@ -22,6 +23,11 @@ import { storage } from './services/storage';
 import { sound } from './services/sound';
 import { speech } from './services/speech';
 import { translations } from './i18n/translations';
+import { usePWAInstall } from './hooks/usePWAInstall';
+import { ArrowUpRight, Download, Monitor, Smartphone } from 'lucide-react';
+
+const WINDOWS_URL = 'https://sourceforge.net/projects/superaging/';
+const WEB_URL = 'https://superaging.fancy-queen-d424.workers.dev/';
 
 export default function App() {
   const [currentView, setCurrentView] = useState<'catalog' | 'stats' | 'tutorials' | 'serious'>('catalog');
@@ -41,8 +47,14 @@ export default function App() {
   const [isCreditsOpen, setIsCreditsOpen] = useState<boolean>(false);
   const [isLegalOpen, setIsLegalOpen] = useState<boolean>(false);
   const [isDonateOpen, setIsDonateOpen] = useState<boolean>(false);
+  const [isInstallGuideOpen, setIsInstallGuideOpen] = useState<boolean>(false);
 
   const t = translations[settings.language] || translations.es;
+
+  // Instalación como app (PWA): solo se ofrece desde la versión web, en móvil y si
+  // aún no está instalada. Si el navegador no ofrece el instalador nativo (iOS,
+  // Firefox…), se abre el popup con las instrucciones manuales.
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
 
   // Sync settings with services and DOM attributes
   useEffect(() => {
@@ -94,6 +106,25 @@ export default function App() {
 
   const handleGameCompleted = () => {
     setStats(storage.getStats());
+  };
+
+  // --- Portada: versiones disponibles (Windows / Web) e instalación como app ---
+  const isOnlineWeb =
+    typeof window !== 'undefined' && window.location.protocol.startsWith('http');
+  const isMobileDevice =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches &&
+    window.matchMedia('(max-width: 1023px)').matches;
+  const showInstallNote = isOnlineWeb && isMobileDevice && !isInstalled;
+
+  const handleInstallNote = () => {
+    sound.playClick();
+    if (isInstallable) {
+      install();
+    } else {
+      setIsInstallGuideOpen(true);
+    }
   };
 
   // Category counts (Biblioteca only)
@@ -212,9 +243,9 @@ export default function App() {
             {/* VIEW 1: GAME CATALOG */}
             {currentView === 'catalog' && (
               <div className="space-y-8">
-                {/* Hero Banner with clean senior-friendly copy */}
+                {/* Hero Banner with clean senior-friendly copy + official cover art */}
                 <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-800 via-slate-850 to-slate-800 border border-slate-700/80 p-6 sm:p-10 shadow-xl">
-                  <div className="relative z-10 max-w-2xl space-y-3">
+                  <div className="flex flex-col items-center text-center max-w-3xl mx-auto space-y-5">
                     <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
                       {t.heroTitle}
                     </h1>
@@ -223,10 +254,75 @@ export default function App() {
                       {t.heroDesc}
                     </p>
 
-                    <div className="pt-2 flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-400">
-                      <span>{t.freeNoAds}</span>
-                      <span>·</span>
-                      <span>{t.allDevices}</span>
+                    {/* Logo oficial del juego, centrado y sin recortar. En móvil ocupa
+                        casi todo el ancho, en tablet se limita y en PC (pantalla
+                        grande) crece un poco más de tamaño. */}
+                    <img
+                      src="./hero-cover.webp"
+                      width={1024}
+                      height={1024}
+                      alt={t.heroTitle}
+                      loading="eager"
+                      className="w-full h-auto max-w-[280px] xs:max-w-[340px] sm:max-w-[440px] md:max-w-[520px] md:w-auto md:max-h-[320px] object-contain drop-shadow-2xl"
+                    />
+
+                    <div className="w-full max-w-2xl flex flex-col items-center gap-4">
+                      <p className="text-sm font-bold uppercase tracking-wider text-slate-400">
+                        {t.heroVersions.label}
+                      </p>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                        {/* Versión Windows → descarga oficial en SourceForge */}
+                        <a
+                          href={WINDOWS_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => sound.playClick()}
+                          className="flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-slate-900/80 border-2 border-slate-700 hover:border-amber-400 hover:bg-slate-800 active:scale-[0.99] transition-all text-left"
+                        >
+                          <Monitor className="w-6 h-6 text-amber-400 shrink-0" />
+                          <span className="flex flex-col min-w-0">
+                            <span className="text-base font-extrabold text-white">
+                              {t.heroVersions.windows.name}
+                            </span>
+                            <span className="text-xs sm:text-sm text-slate-400">
+                              {t.heroVersions.windows.hint}
+                            </span>
+                          </span>
+                          <ArrowUpRight className="w-5 h-5 text-slate-500 ml-auto shrink-0" />
+                        </a>
+
+                        {/* Versión Web / Android / iOS / Tablets */}
+                        <a
+                          href={WEB_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => sound.playClick()}
+                          className="flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-slate-900/80 border-2 border-slate-700 hover:border-emerald-400 hover:bg-slate-800 active:scale-[0.99] transition-all text-left"
+                        >
+                          <Smartphone className="w-6 h-6 text-emerald-400 shrink-0" />
+                          <span className="flex flex-col min-w-0">
+                            <span className="text-base font-extrabold text-white">
+                              {t.heroVersions.web.name}
+                            </span>
+                            <span className="text-xs sm:text-sm text-slate-400">
+                              {t.heroVersions.web.devices}
+                            </span>
+                          </span>
+                          <ArrowUpRight className="w-5 h-5 text-slate-500 ml-auto shrink-0" />
+                        </a>
+                      </div>
+
+                      {/* Nota de instalación: solo en móvil, online y sin instalar */}
+                      {showInstallNote && (
+                        <button
+                          onClick={handleInstallNote}
+                          className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500/50 text-emerald-200 font-semibold text-sm sm:text-base hover:bg-emerald-500/25 active:scale-[0.99] transition-all cursor-pointer text-left"
+                        >
+                          <Download className="w-5 h-5 shrink-0" />
+                          <span>{t.heroVersions.installNote}</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -342,6 +438,15 @@ export default function App() {
         isOpen={isLegalOpen}
         onClose={() => setIsLegalOpen(false)}
         lang={settings.language}
+      />
+
+      {/* Installable App Guide (mobile / PWA) */}
+      <InstallGuideModal
+        isOpen={isInstallGuideOpen}
+        onClose={() => setIsInstallGuideOpen(false)}
+        isIOS={isIOS}
+        title={t.heroVersions.installCta}
+        closeLabel={t.creditsModal.close}
       />
 
       {/* Donation Modal */}

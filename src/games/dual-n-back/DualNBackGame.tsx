@@ -21,6 +21,7 @@ import {
 import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 import { InteractiveNBackTutorial } from './InteractiveNBackTutorial';
 
 // 9 positions on the 3x3 grid
@@ -87,7 +88,7 @@ export const DualNBackGame: React.FC<BaseGameProps> = ({
   onGameCompleted,
 }) => {
   // Game states: 'setup' | 'playing' | 'gameover'
-  const [gameState, setGameState] = useState<'setup' | 'playing' | 'gameover'>('setup');
+  const [gameState, setGameState] = useState<'setup' | 'playing' | 'paused' | 'gameover'>('setup');
   const [level, setLevel] = useState<NBackLevel>(1);
   const stepN = 2; // Default 2 steps back
   const [turnDurationMs, setTurnDurationMs] = useState<number>(2600); // 2.6s per stimulus for clarity
@@ -116,6 +117,20 @@ export const DualNBackGame: React.FC<BaseGameProps> = ({
   const [resultsLog, setResultsLog] = useState<TurnResult[]>([]);
   const [soundMuted, setSoundMuted] = useState<boolean>(false);
 
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'playing',
+    keepAwake: gameState === 'playing',
+    onHidden: () => {
+      if (turnTimerRef.current) clearTimeout(turnTimerRef.current);
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      setGameState('paused');
+    },
+  });
+
   // Timers and refs
   const turnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const animFrameRef = useRef<number | null>(null);
@@ -130,6 +145,12 @@ export const DualNBackGame: React.FC<BaseGameProps> = ({
   useEffect(() => {
     userResponsesRef.current = userResponses;
   }, [userResponses]);
+
+  // Ref espejo del estado: evita que un timer pendiente reanude la partida tras pausarla
+  const gameStateRef = useRef(gameState);
+  useEffect(() => {
+    gameStateRef.current = gameState;
+  }, [gameState]);
 
   // Voice utterance generator for letters
   const speakLetter = useCallback((letter: string) => {
@@ -396,6 +417,7 @@ export const DualNBackGame: React.FC<BaseGameProps> = ({
 
         // Inter-turn brief pause (350ms) to clear mind
         turnTimerRef.current = setTimeout(() => {
+          if (gameStateRef.current !== 'playing') return;
           executeTurn(turnIdx + 1, seq);
         }, 400);
       }, turnDurationMs);
@@ -883,6 +905,32 @@ export const DualNBackGame: React.FC<BaseGameProps> = ({
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* VIEW 2b: PAUSA */}
+      {gameState === 'paused' && (
+        <div className="bg-slate-800/90 border border-slate-700/80 rounded-3xl p-6 sm:p-10 space-y-8 shadow-xl text-center mx-auto">
+          <div className="w-16 h-16 rounded-2xl bg-amber-400/20 text-amber-400 mx-auto flex items-center justify-center shadow-lg border border-amber-400/30">
+            <Play className="w-9 h-9" />
+          </div>
+          <div className="space-y-3">
+            <h2 className="text-3xl font-black text-white">Partida en pausa</h2>
+            <p className="text-slate-300 text-sm">
+              Has salido de la aplicación. Pulsa para retomar en el turno {currentTurn + 1} de {totalTurns}.
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              sound.playClick();
+              setGameState('playing');
+              executeTurn(currentTurn, sequence);
+            }}
+            className="px-8 py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-base transition-colors cursor-pointer inline-flex items-center gap-2"
+          >
+            <Play className="w-5 h-5" />
+            Continuar
+          </button>
         </div>
       )}
 

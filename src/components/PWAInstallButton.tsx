@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Download, MonitorDown, Smartphone, X } from 'lucide-react';
+import { MonitorDown, Smartphone } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { InstallGuideModal } from './InstallGuideModal';
 import { sound } from '../services/sound';
 
 export const PWAInstallButton: React.FC<{ variant?: 'header' | 'modal' | 'banner' }> = ({ variant = 'header' }) => {
@@ -49,33 +50,12 @@ export const PWAInstallButton: React.FC<{ variant?: 'header' | 'modal' | 'banner
 
       {/* Modal guide for iOS Safari */}
       {showIOSGuide && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-sm rounded-3xl bg-slate-900 border-2 border-slate-700 p-6 shadow-2xl text-slate-100 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                <Smartphone className="w-5 h-5 text-amber-400" />
-                <span>Instalar en iPhone / iPad</span>
-              </h3>
-              <button
-                onClick={() => setShowIOSGuide(false)}
-                className="text-slate-400 hover:text-white p-1"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              1. Pulsa el botón de <strong>Compartir</strong> (el icono con una flecha hacia arriba) en la barra inferior de Safari.<br /><br />
-              2. Desplázate hacia abajo y selecciona <strong>&quot;Añadir a pantalla de inicio&quot;</strong>.<br /><br />
-              3. ¡Listo! Ya tendrás el icono de <strong>SuperAging</strong> en tu pantalla para abrirlo sin internet y a pantalla completa.
-            </p>
-            <button
-              onClick={() => setShowIOSGuide(false)}
-              className="w-full rounded-xl bg-amber-400 py-3 text-base font-bold text-slate-950 hover:bg-amber-300 transition"
-            >
-              Entendido
-            </button>
-          </div>
-        </div>
+        <InstallGuideModal
+          isOpen={showIOSGuide}
+          onClose={() => setShowIOSGuide(false)}
+          isIOS
+          title="Instalar en iPhone / iPad"
+        />
       )}
     </>
   );

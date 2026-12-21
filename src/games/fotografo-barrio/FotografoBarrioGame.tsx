@@ -15,11 +15,14 @@ import {
   ChevronRight,
   ChevronUp,
   ChevronDown,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { BaseGameProps, Language } from '../../types';
 import { sound } from '../../services/sound';
 import { speech } from '../../services/speech';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 type Level = 1 | 2 | 3;
 
@@ -338,8 +341,8 @@ const HAIRS = ['#2b2b2b', '#5b3a29', '#8a5a2b', '#b9b9b9', '#e8e2d8', '#b23a3a']
 const SHIRTS = ['#ef476f', '#118ab2', '#06d6a0', '#ffd166', '#8338ec', '#3a86ff', '#f78c6b'];
 
 function makeHouse(rng: () => number, x: number, y: number, w: number, h: number): Struct {
-  const winW = 54;
-  const winH = 48;
+  const winW = 62;
+  const winH = 55;
   const windows: Win[] = [
     { x: x + w * 0.14, y: y + h * 0.44, w: winW, h: winH },
     { x: x + w * 0.62, y: y + h * 0.44, w: winW, h: winH },
@@ -349,8 +352,8 @@ function makeHouse(rng: () => number, x: number, y: number, w: number, h: number
 }
 
 function makeBuilding(rng: () => number, x: number, y: number, w: number, h: number, dim: boolean): Struct {
-  const winW = 50;
-  const winH = 46;
+  const winW = 58;
+  const winH = 53;
   const cols = 3;
   const padX = 24;
   const usable = w - padX * 2;
@@ -1018,6 +1021,13 @@ export const FotografoBarrioGame: React.FC<BaseGameProps> = ({
   const [wrongShots, setWrongShots] = useState(0);
   const [stars, setStars] = useState(0);
   const [showHelp, setShowHelp] = useState(false);
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'playing',
+    keepAwake: gameState === 'playing',
+    onHidden: () => setGameState('paused'),
+  });
 
   const cfg = LEVELS[level];
 
@@ -1751,8 +1761,13 @@ export const FotografoBarrioGame: React.FC<BaseGameProps> = ({
 
       {/* VISTA 2: JUEGO */}
       {gameState === 'playing' && (
-        <div className="space-y-4">
-          <div className="relative rounded-3xl overflow-hidden border-2 border-slate-700 shadow-2xl bg-slate-950 flex justify-center">
+        <div className="space-y-3 sm:space-y-4">
+          <div
+            ref={(el) => {
+              (window as unknown as { __fgContainer?: HTMLDivElement | null }).__fgContainer = el;
+            }}
+            className="relative -mx-2 sm:mx-0 rounded-2xl sm:rounded-3xl overflow-hidden border-2 border-slate-700 shadow-2xl bg-slate-950 flex items-center justify-center"
+          >
             <canvas
               ref={canvasRef}
               width={VW}
@@ -1760,9 +1775,29 @@ export const FotografoBarrioGame: React.FC<BaseGameProps> = ({
               onPointerMove={handlePointerMove}
               onPointerDown={handlePointerDown}
               onPointerLeave={handlePointerLeave}
-              className="w-full max-w-[900px] h-auto aspect-[16/9] touch-none cursor-none"
+              className="w-full max-w-[900px] h-auto aspect-[16/9] touch-none cursor-none [:fullscreen_&]:max-w-[calc(100vh*16/9)] [:fullscreen_&]:max-h-screen"
             />
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-slate-900/75 border border-slate-700/80 px-3 py-1.5 rounded-full text-xs text-slate-200 backdrop-blur-sm pointer-events-none whitespace-nowrap">
+            <button
+              type="button"
+              onClick={() => {
+                const container = (window as unknown as { __fgContainer?: HTMLDivElement | null }).__fgContainer;
+                if (!container) return;
+                if (document.fullscreenElement) {
+                  document.exitFullscreen().catch(() => {});
+                } else {
+                  container.requestFullscreen?.().catch(() => {});
+                }
+              }}
+              aria-label="Pantalla completa"
+              title="Pantalla completa"
+              className="absolute top-2.5 right-2.5 z-20 p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 shadow-lg backdrop-blur-sm cursor-pointer transition-colors"
+            >
+              <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
+          </div>
+
+          <div className="flex justify-center px-2">
+            <div className="bg-slate-900/75 border border-slate-700/80 px-3 py-1.5 rounded-full text-xs text-slate-200 text-center">
               <span>{lang === 'en' ? 'Aim with the camera and click to photograph' : lang === 'fr' ? 'Visez avec l\u2019appareil et cliquez pour photographier' : 'Apunta con la cámara y pulsa para fotografiar'}</span>
             </div>
           </div>

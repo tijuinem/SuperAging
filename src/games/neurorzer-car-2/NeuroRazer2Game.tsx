@@ -3,6 +3,7 @@ import { Play, RotateCcw, Trophy, ArrowLeft, Heart, Sparkles, Pause, Shield } fr
 import { BaseGameProps, DifficultyLevel } from '../../types';
 import { sound } from '../../services/sound';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 import { translations } from '../../i18n/translations';
 
 interface TrafficCar {
@@ -64,6 +65,13 @@ export const NeuroRazer2Game: React.FC<BaseGameProps> = ({
 
   // Game UI State
   const [gameState, setGameState] = useState<'SETUP' | 'PLAYING' | 'PAUSED' | 'GAMEOVER'>('SETUP');
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'PLAYING',
+    keepAwake: gameState === 'PLAYING',
+    onHidden: () => setGameState('PAUSED'),
+  });
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('easy');
   const [score, setScore] = useState<number>(0);
   const [dodgedCount, setDodgedCount] = useState<number>(0);
@@ -879,6 +887,8 @@ export const NeuroRazer2Game: React.FC<BaseGameProps> = ({
 
   // Game Loop Lifecycle Hook
   useEffect(() => {
+    // Al reanudar tras una pausa, el timestamp anterior puede ser muy antiguo:
+    // se reinicia el reloj del bucle para evitar un primer frame con salto enorme.
     if (gameState === 'PLAYING') {
       gameRefs.current.lastTime = 0;
       reqIdRef.current = requestAnimationFrame(gameLoop);
@@ -936,25 +946,25 @@ export const NeuroRazer2Game: React.FC<BaseGameProps> = ({
     <div className="space-y-6 mx-auto pb-12 select-none">
       {/* Top Header Bar */}
       <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-lg">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <button
             onClick={() => {
               sound.playClick();
               onBackToMenu();
             }}
-            className="p-2.5 rounded-xl bg-slate-700/70 hover:bg-slate-600 text-slate-200 transition-colors cursor-pointer flex items-center gap-2 text-sm font-bold"
+            className="p-2.5 rounded-xl bg-slate-700/70 hover:bg-slate-600 text-slate-200 transition-colors cursor-pointer flex items-center gap-2 text-sm font-bold shrink-0"
             aria-label={t.common.backToMenu}
           >
             <ArrowLeft className="w-5 h-5" />
             <span className="hidden sm:inline">{t.common.backToMenu}</span>
           </button>
 
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-              <span>🏁</span>
-              <span>NeuroRazer II</span>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+              <span className="shrink-0">🏁</span>
+              <span className="truncate">NeuroRazer II</span>
             </h1>
-            <span className="text-xs font-bold text-amber-400">
+            <span className="text-[11px] sm:text-xs font-bold text-amber-400 block truncate">
               Arcade · Curvas & Multitarea
             </span>
           </div>
@@ -1075,7 +1085,7 @@ export const NeuroRazer2Game: React.FC<BaseGameProps> = ({
       {(gameState === 'PLAYING' || gameState === 'PAUSED') && (
         <div className="w-full flex flex-col items-center space-y-3">
           {/* HUD Status Bar */}
-          <div className="w-full flex items-center justify-between bg-slate-950 px-4 py-2.5 rounded-2xl border border-slate-800 shadow-md text-sm">
+          <div className="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 bg-slate-950 px-4 py-2.5 rounded-2xl border border-slate-800 shadow-md text-sm">
             {/* Lives */}
             <div className="flex items-center gap-1.5" title="Vidas restantes">
               <span className="text-xs font-bold text-slate-400 uppercase mr-1">Vidas:</span>
@@ -1092,7 +1102,7 @@ export const NeuroRazer2Game: React.FC<BaseGameProps> = ({
             </div>
 
             {/* Score & Dodged */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 sm:gap-4">
               <div className="text-center">
                 <div className="text-[10px] text-slate-400 font-bold uppercase">Esquivados</div>
                 <div className="text-base font-black text-emerald-400 leading-none">{dodgedCount}</div>

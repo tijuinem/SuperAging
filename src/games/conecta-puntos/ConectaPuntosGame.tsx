@@ -19,6 +19,7 @@ import {
 import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 /**
  * Conecta puntos y letras · Trail Making Test (TMT)
@@ -163,7 +164,7 @@ const formatTime = (ms: number): string => {
 
 export const ConectaPuntosGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCompleted }) => {
   const [level, setLevel] = useState<LevelId>(1);
-  const [stage, setStage] = useState<'setup' | 'playing' | 'gameover'>('setup');
+  const [stage, setStage] = useState<'setup' | 'playing' | 'paused' | 'gameover'>('setup');
   const [nodes, setNodes] = useState<PhysNode[]>([]);
   const [order, setOrder] = useState<number[]>([]);
   const [step, setStep] = useState(0);
@@ -181,10 +182,26 @@ export const ConectaPuntosGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGam
   const areaRef = useRef<HTMLDivElement | null>(null);
   const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const soundMutedRef = useRef(false);
+  // Cronómetro congelable: tiempo acumulado antes de pausar
+  const pausedElapsedRef = useRef(0);
 
   useEffect(() => {
     soundMutedRef.current = soundMuted;
   }, [soundMuted]);
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: stage === 'playing',
+    keepAwake: stage === 'playing',
+    onHidden: () => {
+      if (runningRef.current) {
+        pausedElapsedRef.current = performance.now() - startRef.current;
+      }
+      runningRef.current = false;
+      setCursor(null);
+      setStage('paused');
+    },
+  });
 
   const sfx = useCallback((fn: () => void) => {
     if (!soundMutedRef.current) fn();
@@ -288,6 +305,7 @@ export const ConectaPuntosGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGam
       if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
       totalRef.current = built.total;
       startRef.current = performance.now();
+      pausedElapsedRef.current = 0;
       runningRef.current = true;
       setLevel(lv);
       setNodes(built.nodes);
@@ -572,7 +590,7 @@ export const ConectaPuntosGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGam
           </div>
 
           {/* Marcadores: progreso + cronómetro */}
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="flex items-center gap-2">
               <span className="text-xs font-black uppercase tracking-widest text-slate-400">Progreso</span>
               <div className="w-32 sm:w-52 h-3 rounded-full bg-slate-800 border border-slate-700 overflow-hidden">
@@ -682,6 +700,34 @@ export const ConectaPuntosGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGam
               Cambiar nivel
             </button>
           </div>
+        </div>
+      )}
+
+      {/* VISTA 2b: PAUSA */}
+      {stage === 'paused' && (
+        <div className="bg-slate-800/90 border border-slate-700/80 rounded-3xl p-6 sm:p-10 space-y-8 shadow-xl text-center mx-auto">
+          <div className="w-16 h-16 rounded-2xl bg-amber-400/20 text-amber-400 mx-auto flex items-center justify-center shadow-lg border border-amber-400/30">
+            <Clock className="w-9 h-9" />
+          </div>
+          <div className="space-y-3">
+            <h2 className="text-3xl font-black text-white">Partida en pausa</h2>
+            <p className="text-slate-300 text-sm">
+              Has salido de la aplicación. El cronómetro está detenido en {formatTime(pausedElapsedRef.current)}.
+              Pulsa para continuar desde el nodo {step}.
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              sound.playClick();
+              startRef.current = performance.now() - pausedElapsedRef.current;
+              runningRef.current = true;
+              setStage('playing');
+            }}
+            className="px-8 py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-base transition-colors cursor-pointer inline-flex items-center gap-2"
+          >
+            <Play className="w-5 h-5" />
+            Continuar
+          </button>
         </div>
       )}
 

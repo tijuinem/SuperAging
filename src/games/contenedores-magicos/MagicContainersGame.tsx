@@ -13,6 +13,7 @@ import { BaseGameProps, DifficultyLevel } from '../../types';
 import { sound } from '../../services/sound';
 import { speech } from '../../services/speech';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 // 5 Containers: Amarillo, Azul, Verde, Marrón, Gris
 export type BinType = 'yellow' | 'blue' | 'green' | 'brown' | 'grey';
@@ -201,7 +202,7 @@ export const MagicContainersGame: React.FC<BaseGameProps> = ({
   longDescription,
 }) => {
   // Game States: SETUP -> PLAYING -> SUMMARY
-  const [gameState, setGameState] = useState<'SETUP' | 'PLAYING' | 'SUMMARY'>('SETUP');
+  const [gameState, setGameState] = useState<'SETUP' | 'PLAYING' | 'PAUSED' | 'SUMMARY'>('SETUP');
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('easy');
   const [showHelp, setShowHelp] = useState<boolean>(false);
 
@@ -374,6 +375,20 @@ export const MagicContainersGame: React.FC<BaseGameProps> = ({
     speech.speak(t.speechIntro, lang);
   };
 
+  // Pausa automática al salir de la app y pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'PLAYING',
+    keepAwake: gameState === 'PLAYING',
+    onHidden: () => {
+      speech.stop();
+      draggedObjectRef.current = null;
+      isDraggingRef.current = false;
+      setDragPointerPos(null);
+      setSelectedObjectId(null);
+      setGameState('PAUSED');
+    },
+  });
+
   // Add floating points feedback
   const spawnFeedback = (x: number, y: number, text: string, isPositive: boolean) => {
     const id = Date.now() + Math.random();
@@ -515,7 +530,9 @@ export const MagicContainersGame: React.FC<BaseGameProps> = ({
     let lastTime = performance.now();
 
     const loop = (currentTime: number) => {
-      const deltaSec = (currentTime - lastTime) / 1000;
+      // Si la pestaña estuvo oculta (móvil), currentTime puede ser enorme:
+      // se acota el delta para que los objetos no salten ni desaparezcan.
+      const deltaSec = Math.min(Math.max((currentTime - lastTime) / 1000, 0), 0.1);
       lastTime = currentTime;
 
       const now = Date.now();
@@ -760,22 +777,22 @@ export const MagicContainersGame: React.FC<BaseGameProps> = ({
   return (
     <div className="flex flex-col items-center w-full mx-auto pb-12 text-white font-sans select-none">
       {/* Top Header Bar */}
-      <div className="w-full flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-lg mb-6">
+      <div className="w-full flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-lg mb-6">
         {/* Left: Back & Title */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <button
             onClick={() => {
               sound.playClick();
               onBackToMenu();
             }}
-            className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold text-sm transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold text-sm transition-colors cursor-pointer shrink-0"
             aria-label={t.backToMenu}
           >
             <ArrowLeft className="w-5 h-5" />
             <span className="hidden sm:inline">{t.backToMenu}</span>
           </button>
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight whitespace-nowrap">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <h2 className="text-lg sm:text-2xl font-black text-white tracking-tight truncate">
               {t.title}
             </h2>
             <span
@@ -793,7 +810,7 @@ export const MagicContainersGame: React.FC<BaseGameProps> = ({
         </div>
 
         {/* Right Tools: Voice, Help, and In-Game Controls */}
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 shrink-0 ml-auto">
           <button
             onClick={handleReadInstructions}
             className="p-2 bg-slate-800 hover:bg-slate-700 text-amber-400 rounded-xl transition-colors cursor-pointer"
@@ -947,6 +964,31 @@ export const MagicContainersGame: React.FC<BaseGameProps> = ({
               >
                 <Play className="w-6 h-6 fill-slate-950" />
                 <span>{t.startBtn}</span>
+              </button>
+            </div>
+          )}
+
+          {/* PARTIDA PAUSADA: al cambiar de app o bloqueante la pantalla */}
+          {gameState === 'PAUSED' && (
+            <div className="absolute inset-0 bg-slate-950/95 backdrop-blur-md z-40 flex flex-col items-center justify-center p-6 text-center space-y-5 animate-in fade-in">
+              <div className="w-20 h-20 rounded-2xl bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                <Play className="w-10 h-10 text-amber-400" />
+              </div>
+              <div className="space-y-1.5 max-w-md">
+                <h3 className="text-2xl font-black text-white tracking-tight">Partida en pausa</h3>
+                <p className="text-slate-300 text-sm leading-relaxed">
+                  Has salido de la aplicación. Tu progreso sigue aquí: pulsa para continuar cuando estés listo.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  sound.playClick();
+                  setGameState('PLAYING');
+                }}
+                className="w-full max-w-xs py-4 px-8 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xl rounded-2xl shadow-xl shadow-amber-400/20 active:scale-98 transition-all flex items-center justify-center gap-3 cursor-pointer"
+              >
+                <Play className="w-6 h-6 fill-slate-950" />
+                <span>CONTINUAR</span>
               </button>
             </div>
           )}

@@ -3,6 +3,7 @@ import { Play, RotateCcw, Trophy, ArrowLeft, Heart, Sparkles, Pause, Shield, Mou
 import { BaseGameProps, DifficultyLevel } from '../../types';
 import { sound } from '../../services/sound';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 import { translations } from '../../i18n/translations';
 
 // 3D Pseudo-Engine Types & Geometry
@@ -95,6 +96,13 @@ export const NeuroRazer3Game: React.FC<BaseGameProps> = ({
 
   // Game UI State
   const [gameState, setGameState] = useState<'SETUP' | 'PLAYING' | 'PAUSED' | 'GAMEOVER'>('SETUP');
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'PLAYING',
+    keepAwake: gameState === 'PLAYING',
+    onHidden: () => setGameState('PAUSED'),
+  });
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('easy');
   const [score, setScore] = useState<number>(0);
   const [dodgedCount, setDodgedCount] = useState<number>(0);
@@ -1284,6 +1292,7 @@ export const NeuroRazer3Game: React.FC<BaseGameProps> = ({
   // Animation Frame Hook
   useEffect(() => {
     if (gameState === 'PLAYING') {
+      gameRefs.current.lastTime = 0;
       reqIdRef.current = requestAnimationFrame(gameLoop);
     }
     return () => {
@@ -1337,41 +1346,92 @@ export const NeuroRazer3Game: React.FC<BaseGameProps> = ({
     <div className="space-y-6 mx-auto pb-12 select-none">
       {/* Top Header Bar */}
       <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-lg">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <button
             onClick={() => {
               sound.playClick();
               onBackToMenu();
             }}
-            className="p-2.5 rounded-xl bg-slate-700/70 hover:bg-slate-600 text-slate-200 transition-colors cursor-pointer flex items-center gap-2 text-sm font-bold"
+            className="p-2.5 rounded-xl bg-slate-700/70 hover:bg-slate-600 text-slate-200 transition-colors cursor-pointer flex items-center gap-2 text-sm font-bold shrink-0"
             aria-label={t.common.backToMenu}
           >
             <ArrowLeft className="w-5 h-5" />
             <span className="hidden sm:inline">{t.common.backToMenu}</span>
           </button>
 
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-              <span>🏁</span>
-              <span>NeuroRazer III</span>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+              <span className="shrink-0">🏁</span>
+              <span className="truncate">NeuroRazer III</span>
             </h1>
-            <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
-              <Mountain className="w-3.5 h-3.5 text-amber-400" />
-              <span>Arcade 3D · Subidas, Bajadas & Curvas</span>
+            <span className="text-[11px] sm:text-xs font-bold text-amber-400 flex items-center gap-1.5">
+              <Mountain className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span className="truncate">Arcade 3D · Subidas, Bajadas & Curvas</span>
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {gameState === 'PLAYING' && (
-            <button
-              onClick={togglePause}
-              aria-label="Pausar juego"
-              className="p-2.5 rounded-xl bg-slate-700/80 hover:bg-slate-600 text-amber-300 font-bold cursor-pointer flex items-center gap-2 text-sm"
-            >
-              <Pause className="w-5 h-5" />
-              <span className="hidden sm:inline">Pausa</span>
-            </button>
+        <div className="w-full sm:w-auto flex flex-wrap items-center justify-center sm:justify-end gap-2 sm:gap-3 sm:ml-auto">
+          {(gameState === 'PLAYING' || gameState === 'PAUSED') && (
+            <>
+              {/* Vidas */}
+              <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900/70 border border-slate-700/60" title="Vidas restantes">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Heart
+                    key={i}
+                    className={`w-4 h-4 transition-all ${
+                      i < lives
+                        ? 'text-rose-500 fill-rose-500 scale-100'
+                        : 'text-slate-700 fill-slate-800/40 scale-90'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              {/* Inclinación / Pendiente */}
+              <div
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-black transition-colors ${
+                  gradeType === 'up'
+                    ? 'bg-amber-950/80 border-amber-500/80 text-amber-300'
+                    : gradeType === 'down'
+                    ? 'bg-sky-950/80 border-sky-500/80 text-sky-300'
+                    : 'bg-slate-900 border-slate-700/80 text-slate-400'
+                }`}
+              >
+                <Mountain className="w-3.5 h-3.5" />
+                <span>{gradeText}</span>
+              </div>
+
+              {/* Esquivados */}
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/70 border border-slate-700/60">
+                <span className="text-[10px] text-slate-400 font-bold uppercase">Esquivados</span>
+                <span className="text-sm font-black text-emerald-400 leading-none">{dodgedCount}</span>
+              </div>
+
+              {/* Puntos */}
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/70 border border-slate-700/60">
+                <span className="text-[10px] text-slate-400 font-bold uppercase">Puntos ⭐</span>
+                <span className="text-sm font-black text-amber-400 leading-none">{yellowDotsTapped}</span>
+              </div>
+
+              {/* Total */}
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/70 border border-slate-700/60">
+                <span className="text-[10px] text-slate-400 font-bold uppercase">Total</span>
+                <span className="text-sm font-black text-white leading-none">{score}</span>
+              </div>
+
+              {/* Pausa */}
+              {gameState === 'PLAYING' && (
+                <button
+                  onClick={togglePause}
+                  aria-label="Pausar juego"
+                  className="p-2.5 rounded-xl bg-slate-700/80 hover:bg-slate-600 text-amber-300 font-bold cursor-pointer flex items-center gap-2 text-sm"
+                >
+                  <Pause className="w-5 h-5" />
+                  <span className="hidden sm:inline">Pausa</span>
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -1476,54 +1536,6 @@ export const NeuroRazer3Game: React.FC<BaseGameProps> = ({
       {/* VIEW: PLAYING & PAUSED (Lienzo interactivo en Falso 3D) */}
       {(gameState === 'PLAYING' || gameState === 'PAUSED') && (
         <div className="w-full flex flex-col items-center space-y-3">
-          {/* HUD Status Bar */}
-          <div className="w-full flex items-center justify-between bg-slate-950 px-3 sm:px-4 py-2.5 rounded-2xl border border-slate-800 shadow-md text-sm gap-2">
-            {/* Lives */}
-            <div className="flex items-center gap-1.5" title="Vidas restantes">
-              <span className="text-xs font-bold text-slate-400 uppercase mr-1 hidden sm:inline">Vidas:</span>
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Heart
-                  key={i}
-                  className={`w-4 sm:w-5 h-4 sm:h-5 transition-all ${
-                    i < lives
-                      ? 'text-rose-500 fill-rose-500 scale-100'
-                      : 'text-slate-700 fill-slate-800/40 scale-90'
-                  }`}
-                />
-              ))}
-            </div>
-
-            {/* Realtime Incline/Slope Status Badge in Header */}
-            <div
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs font-black transition-colors ${
-                gradeType === 'up'
-                  ? 'bg-amber-950/80 border-amber-500/80 text-amber-300'
-                  : gradeType === 'down'
-                  ? 'bg-sky-950/80 border-sky-500/80 text-sky-300'
-                  : 'bg-slate-900 border-slate-700/80 text-slate-400'
-              }`}
-            >
-              <Mountain className="w-3.5 h-3.5" />
-              <span>{gradeText}</span>
-            </div>
-
-            {/* Score & Dodged */}
-            <div className="flex items-center gap-2 sm:gap-4">
-              <div className="text-center">
-                <div className="text-[10px] text-slate-400 font-bold uppercase">Esquivados</div>
-                <div className="text-sm sm:text-base font-black text-emerald-400 leading-none">{dodgedCount}</div>
-              </div>
-              <div className="text-center">
-                <div className="text-[10px] text-slate-400 font-bold uppercase">Puntos ⭐</div>
-                <div className="text-sm sm:text-base font-black text-amber-400 leading-none">{yellowDotsTapped}</div>
-              </div>
-              <div className="text-center pl-2 border-l border-slate-800">
-                <div className="text-[10px] text-slate-400 font-bold uppercase">Total</div>
-                <div className="text-base sm:text-lg font-black text-white leading-none">{score}</div>
-              </div>
-            </div>
-          </div>
-
           {/* Interactive Racing Canvas Container */}
           <div className="relative w-full max-w-[500px] overflow-hidden rounded-3xl border-2 border-slate-700 shadow-2xl bg-slate-950">
             <canvas

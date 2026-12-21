@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { RotateCcw, Award, RefreshCw, ArrowLeft, Gamepad2 } from 'lucide-react';
+import { RotateCcw, Award, RefreshCw, ArrowLeft, Gamepad2, Play } from 'lucide-react';
 import { sound } from '../../services/sound';
 import { storage } from '../../services/storage';
 import { Language, DifficultyLevel } from '../../types';
 import { translations } from '../../i18n/translations';
 import { useGameTimeouts } from '../../hooks/useGameTimeouts';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 interface SequenceGameProps {
   lang?: Language;
@@ -24,9 +25,9 @@ const ALL_BUTTONS = [
 
 export const SequenceGame: React.FC<SequenceGameProps> = ({ lang = 'es', longDescription, onBackToMenu, onGameCompleted }) => {
   const t = translations[lang] || translations.es;
-  const { setSafeTimeout, clearAllTimeouts } = useGameTimeouts();
+  const { setSafeTimeout, clearAllTimeouts, cancelPending } = useGameTimeouts();
 
-  const [gameState, setGameState] = useState<'SETUP' | 'PLAYING' | 'SUMMARY'>('SETUP');
+  const [gameState, setGameState] = useState<'SETUP' | 'PLAYING' | 'PAUSED' | 'SUMMARY'>('SETUP');
   // Calibrated difficulty levels:
   // easy -> 3 buttons (Green, Red, Blue), relaxed pace (650ms), target 4
   // medium -> 4 buttons (Green, Red, Yellow, Blue), normal pace (450ms), target 6
@@ -43,6 +44,17 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({ lang = 'es', longDes
   const currentButtons = ALL_BUTTONS.slice(0, activeButtonsCount);
 
   const speedMs = difficulty === 'easy' ? 650 : difficulty === 'medium' ? 450 : 340;
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'PLAYING',
+    keepAwake: gameState === 'PLAYING',
+    onHidden: () => {
+      cancelPending();
+      setActiveButton(null);
+      setGameState('PAUSED');
+    },
+  });
 
   const startGame = () => {
     sound.playClick();
@@ -270,7 +282,7 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({ lang = 'es', longDes
       {gameState === 'PLAYING' && (
         <div className="bg-slate-800/90 border border-slate-700/80 rounded-3xl p-6 sm:p-8 shadow-xl">
           <div className="flex flex-col items-center justify-between space-y-8">
-          <div className="flex items-center justify-between bg-slate-800/80 px-6 py-2.5 rounded-xl border border-slate-700 text-slate-300 text-base w-full max-w-sm">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 bg-slate-800/80 px-6 py-2.5 rounded-xl border border-slate-700 text-slate-300 text-base w-full max-w-sm">
             <div>
               {t.common.round}: <span className="font-bold text-amber-300 text-xl">{round}</span>
             </div>
@@ -313,6 +325,33 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({ lang = 'es', longDes
               );
             })}
           </div>
+        </div>
+        </div>
+      )}
+
+      {/* VIEW: PAUSED */}
+      {gameState === 'PAUSED' && (
+        <div className="bg-slate-800/90 border border-slate-700/80 rounded-3xl p-8 sm:p-12 shadow-xl">
+          <div className="flex flex-col items-center justify-center text-center space-y-8">
+          <div className="w-20 h-20 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-amber-300">
+            <Play className="w-10 h-10 fill-current" />
+          </div>
+
+          <div className="space-y-1">
+            <h2 className="text-3xl font-extrabold text-white">Partida en pausa</h2>
+            <p className="text-slate-300 text-base">Has salido de la aplicación. Pulsa para escuchar la secuencia actual y seguir.</p>
+          </div>
+
+          <button
+            onClick={() => {
+              sound.playClick();
+              setGameState('PLAYING');
+              playSequence(sequence);
+            }}
+            className="px-10 py-4 bg-amber-400 hover:bg-amber-300 active:bg-amber-500 text-slate-950 font-extrabold text-xl rounded-2xl shadow-xl transition-transform active:scale-95 cursor-pointer"
+          >
+            {t.common.startPlaying}
+          </button>
         </div>
         </div>
       )}

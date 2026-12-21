@@ -18,6 +18,7 @@ import { speech } from '../../services/speech';
 import { storage } from '../../services/storage';
 import { animalSounds } from '../../services/animalSounds';
 import { useGameTimeouts } from '../../hooks/useGameTimeouts';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 interface AnimalDef {
   id: string;
@@ -106,10 +107,10 @@ export const SimonAnimalesGame: React.FC<BaseGameProps> = ({
   onGameCompleted,
   longDescription,
 }) => {
-  const { setSafeTimeout, clearAllTimeouts } = useGameTimeouts();
+  const { setSafeTimeout, clearAllTimeouts, cancelPending } = useGameTimeouts();
 
   // State
-  const [gameState, setGameState] = useState<'SETUP' | 'PLAYING' | 'SUMMARY'>('SETUP');
+  const [gameState, setGameState] = useState<'SETUP' | 'PLAYING' | 'PAUSED' | 'SUMMARY'>('SETUP');
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('easy');
   const [sequence, setSequence] = useState<number[]>([]);
   const [userStep, setUserStep] = useState<number>(0);
@@ -131,6 +132,19 @@ export const SimonAnimalesGame: React.FC<BaseGameProps> = ({
 
   // Calibrated playback speed (in ms)
   const speedMs = difficulty === 'easy' ? 700 : difficulty === 'medium' ? 520 : 380;
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'PLAYING',
+    keepAwake: gameState === 'PLAYING',
+    onHidden: () => {
+      speech.stop();
+      cancelPending();
+      setActiveAnimalIndex(null);
+      setSoundWaveText(null);
+      setGameState('PAUSED');
+    },
+  });
 
   // Speak Instruction Helper
   const speakInstructions = () => {
@@ -271,32 +285,32 @@ export const SimonAnimalesGame: React.FC<BaseGameProps> = ({
   return (
     <div className="space-y-6 mx-auto pb-12 select-none">
       {/* Top Header */}
-      <div className="bg-slate-800/90 p-6 rounded-2xl shadow-xl border border-slate-700/50 flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="bg-slate-800/90 p-4 sm:p-6 rounded-2xl shadow-xl border border-slate-700/50 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
           <button
             onClick={() => {
               sound.playClick();
               clearAllTimeouts();
               onBackToMenu();
             }}
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 active:bg-slate-500/50 rounded-xl font-bold text-slate-200 transition-all cursor-pointer group"
+            className="flex items-center gap-2 px-3 sm:px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 active:bg-slate-500/50 rounded-xl font-bold text-slate-200 transition-all cursor-pointer group shrink-0"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-            <span>Volver</span>
+            <span className="hidden sm:inline">Volver</span>
           </button>
           <div className="h-8 w-px bg-slate-700/50 mx-1 hidden sm:block"></div>
-          <div>
-            <h1 className="text-2xl font-black text-white tracking-tight leading-none flex items-center gap-2">
-              <span>🐾</span>
-              <span>Sonidos de Animales</span>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight leading-none flex items-center gap-2">
+              <span className="shrink-0">🐾</span>
+              <span className="truncate">Sonidos de Animales</span>
             </h1>
-            <p className="text-sm font-bold text-amber-400/80 uppercase tracking-wider mt-1.5">
+            <p className="text-xs sm:text-sm font-bold text-amber-400/80 uppercase tracking-wide sm:tracking-wider mt-1.5 break-words">
               Memoria Auditiva y Secuencial
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-3 shrink-0 ml-auto">
           {gameState === 'PLAYING' && (
             <div className="flex items-center gap-4 bg-slate-900/60 px-4 py-2 rounded-xl border border-slate-700/50 shadow-inner">
               <div className="text-center">
@@ -599,6 +613,36 @@ export const SimonAnimalesGame: React.FC<BaseGameProps> = ({
                 }`}
               />
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* VIEW: PAUSED */}
+      {gameState === 'PAUSED' && (
+        <div className="bg-slate-800/80 border border-slate-700/80 rounded-3xl p-8 sm:p-12 space-y-10 shadow-2xl text-center">
+          <div className="flex flex-col items-center justify-center text-center space-y-8">
+            <div className="w-20 h-20 rounded-3xl bg-amber-400/20 border border-amber-400/30 flex items-center justify-center text-amber-400 shadow-lg shadow-amber-900/20">
+              <Play className="w-10 h-10 fill-current" />
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-4xl font-black text-white tracking-tight">Partida en pausa</h2>
+              <p className="text-slate-300 text-lg max-w-2xl mx-auto">
+                Has salido de la aplicación. Pulsa para volver a escuchar la secuencia y continuar en la ronda {round}.
+              </p>
+            </div>
+
+            <button
+              onClick={() => {
+                sound.playClick();
+                setGameState('PLAYING');
+                setSafeTimeout(() => playSequence(sequence), 400);
+              }}
+              className="px-10 py-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-lg rounded-xl shadow-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2"
+            >
+              <Play className="w-5 h-5 fill-slate-950" />
+              <span>Continuar</span>
+            </button>
           </div>
         </div>
       )}

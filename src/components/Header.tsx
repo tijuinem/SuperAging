@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX, MoreVertical, TrendingUp, Heart, Sparkles, Scale, SlidersHorizontal, Minus, Square, Copy, X } from 'lucide-react';
+import { Volume2, VolumeX, MoreVertical, TrendingUp, Heart, Sparkles, Scale, SlidersHorizontal, Minus, Square, Copy, X, Download } from 'lucide-react';
 import { UserSettings, Language } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
+import { InstallGuideModal } from './InstallGuideModal';
 import { LanguageSelector } from './LanguageSelector';
+import { Portal } from './Portal';
 import { translations } from '../i18n/translations';
 import { sound } from '../services/sound';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface HeaderProps {
   currentView: 'catalog' | 'stats' | 'tutorials' | 'serious';
@@ -31,7 +34,9 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const t = translations[settings.language] || translations.es;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
 
   // Ventana sin marco (solo Electron): controles propios de la barra de título.
   const windowControls = typeof window !== 'undefined' ? window.electronAPI?.windowControls : undefined;
@@ -48,7 +53,12 @@ export const Header: React.FC<HeaderProps> = ({
     if (!isMenuOpen) return;
 
     const handlePointerDown = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      // El menú se monta en <body> (Portal), así que hay que comprobar también
+      // los elementos marcados con [data-header-menu] dentro de él.
+      const insideMenu = menuRef.current?.contains(target);
+      const insidePortalMenu = (target as HTMLElement | null)?.closest?.('[data-header-menu]');
+      if (!insideMenu && !insidePortalMenu) {
         setIsMenuOpen(false);
       }
     };
@@ -72,9 +82,9 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="app-drag sticky top-0 z-40 w-full bg-slate-900/95 backdrop-blur-md border-b border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between gap-3 sm:gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 pb-2.5 sm:py-0 sm:h-18 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
         {/* Zone 1: Brand */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-center sm:justify-start gap-3">
           <button
             onClick={() => onNavigate('catalog')}
             className="text-xl sm:text-2xl font-extrabold tracking-tight text-white hover:text-amber-400 transition-colors whitespace-nowrap cursor-pointer flex items-center gap-2.5"
@@ -117,15 +127,17 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
 
         {/* Zone 3: Actions + Globe + Mi Progreso Button + Yellow Settings Button + 3 Dots Button */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex items-center justify-center sm:justify-end gap-1.5 sm:gap-2.5 w-full sm:w-auto">
           {/* Globe Language Selector */}
           <LanguageSelector
             currentLanguage={settings.language}
             onLanguageChange={onLanguageChange}
           />
 
-          {/* PWA Install Button */}
-          <PWAInstallButton />
+          {/* PWA Install Button (desktop/tablet; on mobile it lives in the 3-dots menu) */}
+          <div className="hidden sm:block">
+            <PWAInstallButton />
+          </div>
 
           {/* Quick Sound Toggle */}
           <button
@@ -193,34 +205,54 @@ export const Header: React.FC<HeaderProps> = ({
             {isMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-slate-900 border-2 border-slate-700 shadow-2xl p-2 space-y-1 z-50 animate-in fade-in"
+                data-header-menu
+                className="fixed right-2 top-[calc(env(safe-area-inset-top)+4.75rem)] sm:absolute sm:right-0 sm:top-full sm:mt-2 w-64 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl bg-slate-900 border-2 border-slate-700 shadow-2xl p-2 space-y-1 z-[70] animate-in fade-in"
               >
-                <button
-                  role="menuitem"
-                  onClick={() => openMenuAction(onOpenCredits)}
-                  className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
-                >
-                  <Sparkles className="w-4.5 h-4.5 text-amber-400 shrink-0" />
-                  <span>{t.headerMenu.infoCredits}</span>
-                </button>
+                  <button
+                    role="menuitem"
+                    onClick={() => openMenuAction(onOpenCredits)}
+                    className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="w-4.5 h-4.5 text-amber-400 shrink-0" />
+                    <span>{t.headerMenu.infoCredits}</span>
+                  </button>
 
-                <button
-                  role="menuitem"
-                  onClick={() => openMenuAction(onOpenAccessibility)}
-                  className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
-                >
-                  <SlidersHorizontal className="w-4.5 h-4.5 text-amber-400 shrink-0" />
-                  <span>{t.nav.accessibility}</span>
-                </button>
+                  <button
+                    role="menuitem"
+                    onClick={() => openMenuAction(onOpenAccessibility)}
+                    className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <SlidersHorizontal className="w-4.5 h-4.5 text-amber-400 shrink-0" />
+                    <span>{t.nav.accessibility}</span>
+                  </button>
 
-                <button
-                  role="menuitem"
-                  onClick={() => openMenuAction(onOpenLegal)}
-                  className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
-                >
-                  <Scale className="w-4.5 h-4.5 text-amber-400 shrink-0" />
-                  <span>{t.headerMenu.legal}</span>
-                </button>
+                  <button
+                    role="menuitem"
+                    onClick={() => openMenuAction(onOpenLegal)}
+                    className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <Scale className="w-4.5 h-4.5 text-amber-400 shrink-0" />
+                    <span>{t.headerMenu.legal}</span>
+                  </button>
+
+                  {!isInstalled && (
+                    <button
+                      role="menuitem"
+                      onClick={() =>
+                        openMenuAction(() => {
+                          if (isInstallable) {
+                            install();
+                          } else {
+                            setShowInstallGuide(true);
+                          }
+                        })
+                      }
+                      className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-emerald-300 hover:bg-slate-800 hover:text-emerald-200 transition-colors cursor-pointer border-t border-slate-800 mt-1 pt-3"
+                    >
+                      <Download className="w-4.5 h-4.5 text-emerald-400 shrink-0" />
+                      <span>Instalar aplicación</span>
+                    </button>
+                  )}
               </div>
             )}
           </div>
@@ -284,6 +316,14 @@ export const Header: React.FC<HeaderProps> = ({
           {t.nav.serious || 'Modo Serio'}
         </button>
       </div>
+
+      {showInstallGuide && (
+        <InstallGuideModal
+          isOpen={showInstallGuide}
+          onClose={() => setShowInstallGuide(false)}
+          isIOS={isIOS}
+        />
+      )}
     </header>
   );
 };

@@ -20,6 +20,7 @@ import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { speech } from '../../services/speech';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 type Level = 1 | 2 | 3;
 
@@ -120,6 +121,13 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 export const RompeParedesGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCompleted, longDescription }) => {
   const [level, setLevel] = useState<Level>(1);
   const [gameState, setGameState] = useState<'setup' | 'playing' | 'paused' | 'gameover'>('setup');
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'playing',
+    keepAwake: gameState === 'playing',
+    onHidden: () => setGameState('paused'),
+  });
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(START_LIVES);
   const [screenIndex, setScreenIndex] = useState(0);
@@ -1040,7 +1048,10 @@ export const RompeParedesGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGame
               className="w-full max-w-[420px] h-auto aspect-[480/720] touch-none cursor-pointer"
             />
 
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-slate-900/80 border border-slate-700/80 px-3 py-1.5 rounded-full text-xs text-slate-300 backdrop-blur-sm pointer-events-none whitespace-nowrap">
+          </div>
+
+          <div className="flex justify-center px-2">
+            <div className="bg-slate-900/80 border border-slate-700/80 px-3 py-1.5 rounded-full text-xs text-slate-300 text-center">
               {cfg.crow ? (
                 <span className="text-amber-300 font-bold flex items-center gap-1.5">
                   <Bird className="w-3.5 h-3.5" />
@@ -1086,7 +1097,7 @@ export const RompeParedesGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGame
             </button>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-slate-400 px-2 max-w-[420px] mx-auto">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-1 text-center text-xs text-slate-400 px-2 max-w-[420px] mx-auto">
             <span>Táctil: arrastra el dedo por la pista o usa IZQUIERDA / DERECHA</span>
             <span>Teclado: Flechas ← → · A · D</span>
           </div>
@@ -1170,9 +1181,9 @@ export const RompeParedesGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGame
           <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
             <button
               onClick={handleStartGame}
-              className="w-full py-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-base shadow-lg transition active:scale-98 cursor-pointer flex items-center justify-center gap-2"
+              className="w-full px-5 py-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-base shadow-lg transition active:scale-98 cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              <RotateCcw className="w-5 h-5" />
+              <RotateCcw className="w-5 h-5 shrink-0" />
               <span>Jugar Otra Vez</span>
             </button>
 

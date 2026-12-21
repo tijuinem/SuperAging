@@ -28,7 +28,9 @@ import { Language } from '../../types';
 import { sound } from '../../services/sound';
 import { Pagination } from '../Pagination';
 import { translations } from '../../i18n/translations';
-import nBackCover from '../../assets/images/dual_n_back_cover_1792335846781.jpg';
+import nBackCover from '../../assets/images/dual_n_back_serious_cover.jpg';
+import memoriaNumerosCover from '../../assets/images/memoria_numeros_serious_cover.jpg';
+import bloquesEspacialesCover from '../../assets/images/bloques_espaciales_serious_cover.jpg';
 import elClasificadorCover from '../../assets/images/el_clasificador_cover.jpg';
 import flexiMenteCover from '../../assets/images/flexi_mente_cover.jpg';
 import atencionFraccionadaCover from '../../assets/images/atencion_fraccionada_cover.jpg';
@@ -42,7 +44,7 @@ interface SeriousModeHubProps {
 }
 
 type SeriousCategory = 'todos' | 'memoria' | 'inhibicion' | 'flexibilidad' | 'atencion';
-type ViewState = 'menu' | 'detail-nback' | 'detail-clasificador' | 'detail-flexi' | 'detail-atencion' | 'detail-planificacion' | 'detail-conecta-puntos' | 'detail-upcoming' | 'tutorial-nback';
+type ViewState = 'menu' | 'detail-nback' | 'detail-clasificador' | 'detail-flexi' | 'detail-atencion' | 'detail-planificacion' | 'detail-conecta-puntos' | 'detail-juego' | 'tutorial-nback';
 
 interface SeriousGameItem {
   id: string;
@@ -68,11 +70,11 @@ export const SeriousModeHub: React.FC<SeriousModeHubProps> = ({
   const [activeCategory, setActiveCategory] = useState<SeriousCategory>('todos');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewState, setViewState] = useState<ViewState>('menu');
-  const [selectedUpcomingGameId, setSelectedUpcomingGameId] = useState<string | null>(null);
+  const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
   const [gridPage, setGridPage] = useState<number>(0);
   const t = translations[lang] || translations.es;
 
-  // List of games in Modo Serio: 1 available + 7 upcoming
+  // List of games in Modo Serio: 8 available
   const seriousGames: SeriousGameItem[] = useMemo(() => [
     {
       id: 'dual-n-back',
@@ -177,14 +179,14 @@ export const SeriousModeHub: React.FC<SeriousModeHubProps> = ({
       subtitle: 'Memoria operativa visoespacial y reproducción de patrones',
       category: 'memoria',
       categoryLabel: 'Memoria Visoespacial',
-      coverImage: 'https://images.unsplash.com/photo-1589330694653-ded6df03f754?auto=format&fit=crop&w=800&q=80',
+      coverImage: bloquesEspacialesCover,
       whatItIs: 'Evalúa la memoria operativa visoespacial reproduciendo patrones de localización espacial.',
       devDescription: 'Un tablero con varios cubos o bloques distribuidos de manera irregular en la pantalla. El sistema ilumina una serie de bloques en un orden determinado y el usuario debe tocarlos exactamente en la misma secuencia (o en orden inverso).',
       description: 'Evalúa la memoria operativa visoespacial reproduciendo patrones y secuencias de localización espacial en orden directo o inverso.',
       cognitiveBenefit: 'Estimula la agenda visoespacial, la orientación topográfica tridimensional y la retención espacial inmediata.',
-      isAvailable: false,
+      isAvailable: true,
       levelsCount: 3,
-      tags: ['Próximamente', 'Test de Corsi', 'Span Visoespacial'],
+      tags: ['Disponible Ahora', 'Test de Corsi', 'Span Visoespacial'],
     },
     {
       id: 'memoria-numeros',
@@ -193,14 +195,14 @@ export const SeriousModeHub: React.FC<SeriousModeHubProps> = ({
       subtitle: 'Almacenamiento fonológico y manipulación activa de dígitos',
       category: 'memoria',
       categoryLabel: 'Memoria Fonológica',
-      coverImage: 'https://images.unsplash.com/photo-1596495578065-6e0763fa1178?auto=format&fit=crop&w=800&q=80',
+      coverImage: memoriaNumerosCover,
       whatItIs: 'Evalúa el almacenamiento fonológico y la manipulación activa de información numérica a corto plazo.',
       devDescription: 'Interfaz donde aparecen o se locutan dígitos secuencialmente uno a uno. El usuario dispone de un teclado numérico en pantalla para introducir la serie completa de números, ya sea en el orden presentado (directo) o invirtiendo el orden (inverso).',
       description: 'Evalúa el almacenamiento fonológico y la manipulación activa de dígitos numéricos presentados por audio o pantalla en orden directo o inverso.',
       cognitiveBenefit: 'Aumenta el span auditivo-verbal, el bucle fonológico y la capacidad de revertir y manipular mentalmente secuencias numéricas.',
-      isAvailable: false,
+      isAvailable: true,
       levelsCount: 3,
-      tags: ['Próximamente', 'Digit Span', 'Memoria Fonológica'],
+      tags: ['Disponible Ahora', 'Digit Span', 'Memoria Fonológica'],
     },
   ], []);
 
@@ -306,10 +308,10 @@ export const SeriousModeHub: React.FC<SeriousModeHubProps> = ({
   }
 
   // =========================================================================
-  // VIEW 2: FICHA TEÓRICA UPCOMING GAME (ZERO POPUPS, FULL-WIDTH WIDE MODE)
+  // VIEW 2: FICHA JUGABLE GENÉRICA (ZERO POPUPS, FULL-WIDTH WIDE MODE)
   // =========================================================================
-  if (viewState === 'detail-upcoming' && selectedUpcomingGameId) {
-    const game = seriousGames.find(g => g.id === selectedUpcomingGameId);
+  if (viewState === 'detail-juego' && selectedGameId) {
+    const game = seriousGames.find(g => g.id === selectedGameId);
 
     return (
       <div className="space-y-8 animate-in fade-in duration-150 w-full">
@@ -319,7 +321,7 @@ export const SeriousModeHub: React.FC<SeriousModeHubProps> = ({
             onClick={() => {
               sound.playClick();
               setViewState('menu');
-              setSelectedUpcomingGameId(null);
+              setSelectedGameId(null);
             }}
             className="inline-flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-750 text-slate-200 hover:text-white rounded-xl text-sm font-bold border border-slate-700 transition cursor-pointer self-start"
           >
@@ -328,8 +330,8 @@ export const SeriousModeHub: React.FC<SeriousModeHubProps> = ({
           </button>
 
           <div className="flex items-center gap-2 text-xs font-bold text-slate-400">
-            <span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-400" />
-            <span className="text-amber-400 uppercase tracking-wider">Protocolo en Fase de Programación</span>
+            <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400" />
+            <span className="text-emerald-400 uppercase tracking-wider">Protocolo Científico Validado</span>
           </div>
         </div>
 
@@ -347,8 +349,8 @@ export const SeriousModeHub: React.FC<SeriousModeHubProps> = ({
                   />
                   <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-slate-900/95 via-slate-900/40 to-transparent" />
                   <div className="absolute top-4 left-4">
-                    <span className="px-3.5 py-1.5 bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-full shadow-lg">
-                      Próximamente
+                    <span className="px-3.5 py-1.5 bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-full shadow-lg">
+                      Disponible Ahora
                     </span>
                   </div>
                 </div>
@@ -357,8 +359,8 @@ export const SeriousModeHub: React.FC<SeriousModeHubProps> = ({
                 <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between space-y-6">
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-3 py-1 bg-amber-400/20 text-amber-300 border border-amber-400/40 rounded-full text-xs font-black uppercase">
-                        Próximamente en Modo Serio
+                      <span className="px-3 py-1 bg-emerald-400/20 text-emerald-300 border border-emerald-400/40 rounded-full text-xs font-black uppercase">
+                        Protocolo Clínico
                       </span>
                       <span className="px-3 py-1 bg-slate-700 text-slate-300 rounded-full text-xs font-bold">
                         {game.categoryLabel}
@@ -385,19 +387,19 @@ export const SeriousModeHub: React.FC<SeriousModeHubProps> = ({
                     <button
                       onClick={() => {
                         sound.playClick();
-                        setViewState('detail-nback');
+                        onPlayGame(game.id);
                       }}
                       className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black rounded-xl text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Play className="w-4 h-4 fill-slate-950" />
-                      <span>Entrenar ahora con N pasos atrás</span>
+                      <span>JUGAR AHORA</span>
                     </button>
 
                     <button
                       onClick={() => {
                         sound.playClick();
                         setViewState('menu');
-                        setSelectedUpcomingGameId(null);
+                        setSelectedGameId(null);
                       }}
                       className="w-full sm:w-auto px-5 py-3.5 bg-slate-700 hover:bg-slate-650 text-white font-bold rounded-xl text-sm cursor-pointer"
                     >
@@ -2111,7 +2113,7 @@ export const SeriousModeHub: React.FC<SeriousModeHubProps> = ({
               <span>Protocolos Científicos Validados</span>
             </span>
             <span>·</span>
-            <span>6 juegos disponibles · 2 en preparación técnica</span>
+            <span>8 juegos disponibles · Todos jugables ya</span>
             <span>·</span>
             <span>Explicaciones completas en modo ancho</span>
           </div>
@@ -2211,8 +2213,8 @@ export const SeriousModeHub: React.FC<SeriousModeHubProps> = ({
                   } else if (isConectaPuntos) {
                     setViewState('detail-conecta-puntos');
                   } else {
-                    setSelectedUpcomingGameId(game.id);
-                    setViewState('detail-upcoming');
+                    setSelectedGameId(game.id);
+                    setViewState('detail-juego');
                   }
                 }}
                 className="group bg-slate-800/90 hover:bg-slate-800 border border-slate-700 hover:border-slate-500 rounded-2xl overflow-hidden shadow-lg transition-all duration-200 flex flex-col justify-between cursor-pointer hover:shadow-2xl hover:scale-101"

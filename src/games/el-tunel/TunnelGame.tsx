@@ -5,6 +5,7 @@ import { sound } from '../../services/sound';
 import { storage } from '../../services/storage';
 import { translations } from '../../i18n/translations';
 import { useGameTimeouts } from '../../hooks/useGameTimeouts';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 interface FallingObject {
   id: number;
@@ -31,7 +32,7 @@ export const TunnelGame: React.FC<BaseGameProps> = ({
   longDescription,
 }) => {
   const t = translations[lang] || translations.es;
-  const { setSafeTimeout, clearAllTimeouts } = useGameTimeouts();
+  const { setSafeTimeout, clearAllTimeouts, cancelPending } = useGameTimeouts();
 
   // Configuration & States
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('easy');
@@ -46,6 +47,16 @@ export const TunnelGame: React.FC<BaseGameProps> = ({
   const [streak, setStreak] = useState<number>(0);
   const [bestProximity, setBestProximity] = useState<number | null>(null);
   const [stars, setStars] = useState<number>(0);
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'PLAYING',
+    keepAwake: gameState === 'PLAYING',
+    onHidden: () => {
+      cancelPending();
+      setGameState('PAUSED');
+    },
+  });
 
   // Canvas references
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -838,9 +849,9 @@ export const TunnelGame: React.FC<BaseGameProps> = ({
   return (
     <div className="flex flex-col items-center w-full mx-auto pb-12 text-white font-sans select-none">
       {/* Top Header Bar */}
-      <div className="w-full flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-lg mb-6">
+      <div className="w-full flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-lg mb-6">
         {/* Left: Back & Title */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <button
             onClick={() => {
               clearAllTimeouts();
@@ -853,9 +864,9 @@ export const TunnelGame: React.FC<BaseGameProps> = ({
             <ArrowLeft className="w-5 h-5" />
             <span className="hidden sm:inline">{t.common.backToMenu}</span>
           </button>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight truncate">
                 El Túnel
               </h2>
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider ${
@@ -879,7 +890,7 @@ export const TunnelGame: React.FC<BaseGameProps> = ({
         </div>
 
         {/* Right: Rules Help, Score, Lives */}
-        <div className="flex items-center gap-3 sm:gap-5">
+        <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5 shrink-0 ml-auto">
           <button
             onClick={() => setShowHelp(true)}
             className="p-2 bg-slate-800 hover:bg-slate-700 text-amber-400 rounded-xl transition-colors cursor-pointer"
@@ -924,32 +935,25 @@ export const TunnelGame: React.FC<BaseGameProps> = ({
 
       {/* Main Game Screen */}
       <div className="relative w-full max-w-[600px] flex flex-col items-center">
-        {/* Canvas Area */}
-        <div className="relative w-full aspect-[6/7] rounded-3xl overflow-hidden shadow-2xl border-2 border-slate-700 bg-slate-950">
-          <canvas
-            ref={canvasRef}
-            width={CANVAS_WIDTH}
-            height={CANVAS_HEIGHT}
-            onClick={handleCanvasClick}
-            className="w-full h-full cursor-pointer block"
-          />
-
-          {/* SETUP SCREEN */}
-          {gameState === 'SETUP' && (
-            <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-6 animate-in fade-in">
-              <div className="w-20 h-20 rounded-2xl bg-cyan-500/20 border-2 border-cyan-400 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-                <Sparkles className="w-10 h-10 text-cyan-400" />
+        {/* SETUP: la pantalla de inicio va FUERA del marco 6/7 del lienzo.
+            Antes se dibujaba encima (absolute inset-0) de un marco de 455 px de
+            alto, pero su contenido mide ~550 px: el botón COMENZAR quedaba fuera
+            del marco y no había forma de pulsarlo en móvil. */}
+        {gameState === 'SETUP' && (
+          <div className="w-full rounded-3xl border-2 border-slate-700 bg-slate-950/90 p-4 sm:p-6 flex flex-col items-center text-center gap-3 sm:gap-6 animate-in fade-in">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-cyan-500/20 border-2 border-cyan-400 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                <Sparkles className="w-7 h-7 sm:w-10 sm:h-10 text-cyan-400" />
               </div>
 
-              <div className="space-y-2 max-w-md">
-                <h3 className="text-3xl font-black text-white tracking-tight">El Túnel</h3>
-                <p className="text-slate-300 text-base leading-relaxed">
+              <div className="space-y-1 sm:space-y-2 max-w-md">
+                <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight">El Túnel</h3>
+                <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
                   {longDescription}
                 </p>
               </div>
 
               {/* Speed reference legend */}
-              <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 w-full max-w-sm grid grid-cols-2 gap-2 text-xs text-left">
+              <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 sm:p-4 w-full max-w-sm grid grid-cols-2 gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-left">
                 <div className="flex items-center gap-2">
                   <div className="w-4 h-4 rounded-full bg-cyan-400 shadow-sm shadow-cyan-400" />
                   <span className="text-slate-200"><strong>Círculo:</strong> Rápido ⚡</span>
@@ -1008,11 +1012,24 @@ export const TunnelGame: React.FC<BaseGameProps> = ({
                 <span>COMENZAR PARTIDA</span>
               </button>
             </div>
-          )}
+        )}
 
-          {/* SUMMARY SCREEN */}
+        {/* CANVAS + RESULTADO: solo se monta durante la partida.
+            El lienzo 6/7 no se muestra en la pantalla de inicio (es lo que la
+            convertía en una "card" con los botones recortados). */}
+        {(gameState === 'PLAYING' || gameState === 'PAUSED' || gameState === 'SUMMARY') && (
+          <div className="relative w-full aspect-[6/7] rounded-3xl overflow-hidden shadow-2xl border-2 border-slate-700 bg-slate-950">
+            <canvas
+              ref={canvasRef}
+              width={CANVAS_WIDTH}
+              height={CANVAS_HEIGHT}
+              onClick={handleCanvasClick}
+              className="w-full h-full cursor-pointer block"
+            />
+
+            {/* SUMMARY SCREEN */}
           {gameState === 'SUMMARY' && (
-            <div className="absolute inset-0 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-5 animate-in zoom-in-95">
+            <div className="absolute inset-0 bg-slate-950/95 backdrop-blur-md overflow-y-auto flex flex-col items-center p-4 sm:p-6 text-center gap-4 animate-in zoom-in-95">
               <div className="w-20 h-20 rounded-full bg-amber-400/20 border-2 border-amber-400 flex items-center justify-center shadow-lg shadow-amber-400/20">
                 <Trophy className="w-10 h-10 text-amber-400" />
               </div>
@@ -1076,6 +1093,7 @@ export const TunnelGame: React.FC<BaseGameProps> = ({
             </div>
           )}
         </div>
+        )}
 
         {/* BOTTOM BIG ACCESSIBLE CONTROLS */}
         {gameState === 'PLAYING' && (
@@ -1111,6 +1129,31 @@ export const TunnelGame: React.FC<BaseGameProps> = ({
                 </span>
               </button>
             )}
+          </div>
+        )}
+
+        {/* PARTIDA EN PAUSA: al cambiar de app o bloquear la pantalla.
+            Va debajo del lienzo (no encima) para no tapar el juego si se reanuda. */}
+        {gameState === 'PAUSED' && (
+          <div className="w-full mt-3 rounded-2xl bg-slate-900/95 border-2 border-slate-700 p-5 sm:p-6 flex flex-col items-center text-center gap-3 sm:gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center">
+              <Play className="w-7 h-7 text-amber-400 fill-current" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-2xl font-black text-white">Partida en pausa</h3>
+              <p className="text-slate-300 text-sm">
+                Has salido de la aplicación. Pulsa para seguir en la ronda {round}.
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                sound.playClick();
+                setGameState('PLAYING');
+              }}
+              className="w-full max-w-xs py-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-lg rounded-2xl shadow-xl active:scale-98 transition-all cursor-pointer"
+            >
+              CONTINUAR
+            </button>
           </div>
         )}
       </div>

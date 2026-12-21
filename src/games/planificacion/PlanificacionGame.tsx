@@ -23,6 +23,7 @@ import {
 import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 /**
  * Planificación · Memoria Prospectiva y Multitarea Ecológica
@@ -186,7 +187,7 @@ const ItemCard: React.FC<{ item: Item; flash: 'good' | 'bad' | null }> = ({ item
 
 export const PlanificacionGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGameCompleted }) => {
   const [level, setLevel] = useState<LevelId>(1);
-  const [stage, setStage] = useState<'setup' | 'playing' | 'gameover'>('setup');
+  const [stage, setStage] = useState<'setup' | 'playing' | 'paused' | 'gameover'>('setup');
   const [elapsed, setElapsed] = useState(0);
   const [item, setItem] = useState<Item | null>(null);
   const [itemCount, setItemCount] = useState(0);
@@ -200,6 +201,23 @@ export const PlanificacionGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGam
   const [notice, setNotice] = useState<{ kind: 'good' | 'bad' | 'info'; text: string } | null>(null);
   const [alertActive, setAlertActive] = useState(false);
   const [soundMuted, setSoundMuted] = useState(false);
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  // Se congela el reloj: al volver, el tiempo jugado es el mismo que al salir.
+  usePageVisibilityGuard({
+    active: stage === 'playing',
+    keepAwake: stage === 'playing',
+    onHidden: () => {
+      clearAllTimers();
+      const e = engineRef.current;
+      if (e.running) pausedElapsedRef.current = performance.now() - e.startTime;
+      e.running = false;
+      setNotice(null);
+      setFlash(null);
+      setAlertActive(false);
+      setStage('paused');
+    },
+  });
 
   const engineRef = useRef({
     running: false,
@@ -228,6 +246,8 @@ export const PlanificacionGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGam
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const soundMutedRef = useRef(false);
+  // Tiempo jugado acumulado cuando la partida se pausó (reloj de pared congelable)
+  const pausedElapsedRef = useRef(0);
 
   useEffect(() => {
     soundMutedRef.current = soundMuted;
@@ -511,34 +531,44 @@ export const PlanificacionGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGam
     (lv: LevelId) => {
       clearAllTimers();
       const e = engineRef.current;
+      const resuming = pausedElapsedRef.current > 0 && lv === e.level;
+      const base = resuming ? pausedElapsedRef.current : 0;
       e.running = true;
       e.level = lv;
-      e.startTime = performance.now();
-      e.itemIndex = 0;
-      e.lastFolder = null;
-      e.postcardActive = false;
-      e.postcardRegistered = false;
-      e.lastPostcardMissed = false;
-      e.mainCorrect = 0;
-      e.mainErrors = 0;
-      e.hits = 0;
-      e.omissions = 0;
-      e.commissions = 0;
-      e.targetDone = [false, false, false];
-      e.alertShown = [false, false, false];
-      e.alertPressed = [false, false, false];
-      e.activeAlert = null;
+      e.startTime = performance.now() - base;
+      if (!resuming) {
+        e.itemIndex = 0;
+        e.lastFolder = null;
+        e.postcardActive = false;
+        e.postcardRegistered = false;
+        e.lastPostcardMissed = false;
+        e.mainCorrect = 0;
+        e.mainErrors = 0;
+        e.hits = 0;
+        e.omissions = 0;
+        e.commissions = 0;
+        e.targetDone = [false, false, false];
+        e.alertShown = [false, false, false];
+        e.alertPressed = [false, false, false];
+        e.activeAlert = null;
+      }
 
+      pausedElapsedRef.current = 0;
       setLevel(lv);
-      setElapsed(0);
-      setItem(null);
-      setItemCount(0);
-      setMainCorrect(0);
-      setMainErrors(0);
-      setHits(0);
-      setOmissions(0);
-      setCommissions(0);
-      setScore(0);
+      if (!resuming) {
+        setElapsed(0);
+        setItem(null);
+        setItemCount(0);
+        setMainCorrect(0);
+        setMainErrors(0);
+        setHits(0);
+        setOmissions(0);
+        setCommissions(0);
+        setScore(0);
+      } else {
+        setElapsed(base);
+        if (!item) nextItemRef.current();
+      }
       setFlash(null);
       setNotice(null);
       setAlertActive(false);
@@ -986,6 +1016,29 @@ export const PlanificacionGame: React.FC<BaseGameProps> = ({ onBackToMenu, onGam
               Cambiar nivel
             </button>
           </div>
+        </div>
+      )}
+
+      {/* VISTA PAUSA */}
+      {stage === 'paused' && (
+        <div className="bg-slate-800/90 border border-slate-700/80 rounded-3xl p-6 sm:p-10 space-y-8 shadow-xl text-center mx-auto">
+          <div className="w-16 h-16 rounded-2xl bg-amber-400/20 text-amber-400 mx-auto flex items-center justify-center shadow-lg border border-amber-400/30">
+            <Play className="w-9 h-9" />
+          </div>
+          <div className="space-y-3">
+            <h2 className="text-3xl font-black text-white">Partida en pausa</h2>
+            <p className="text-slate-300 text-sm">
+              Has salido de la aplicación. El reloj está detenido en {formatClock(pausedElapsedRef.current)}.
+              Pulsa para continuar donde lo dejaste.
+            </p>
+          </div>
+          <button
+            onClick={() => startLevel(level)}
+            className="px-8 py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-base transition-colors cursor-pointer inline-flex items-center gap-2"
+          >
+            <Play className="w-5 h-5" />
+            Continuar
+          </button>
         </div>
       )}
 

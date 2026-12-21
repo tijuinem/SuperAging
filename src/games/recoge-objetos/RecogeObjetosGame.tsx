@@ -19,6 +19,7 @@ import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { speech } from '../../services/speech';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 type ShapeType = 'circle' | 'square' | 'triangle' | 'bomb';
 
@@ -66,6 +67,13 @@ export const RecogeObjetosGame: React.FC<BaseGameProps> = ({
   // Game state
   const [level, setLevel] = useState<1 | 2 | 3>(1);
   const [gameState, setGameState] = useState<'setup' | 'playing' | 'paused' | 'gameover'>('setup');
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'playing',
+    keepAwake: gameState === 'playing',
+    onHidden: () => setGameState('paused'),
+  });
   const [score, setScore] = useState<number>(0);
   const [lives, setLives] = useState<number>(3);
   const [caughtCount, setCaughtCount] = useState<number>(0);
@@ -937,21 +945,21 @@ export const RecogeObjetosGame: React.FC<BaseGameProps> = ({
               onPointerCancel={handlePointerUp}
               className="w-full max-w-[600px] h-auto aspect-[600/700] touch-none cursor-ew-resize"
             />
-
-            {/* Quick in-game hint badge */}
-            <div className="absolute top-3 left-3 bg-slate-900/80 border border-slate-700/80 px-3 py-1.5 rounded-full text-xs text-slate-300 backdrop-blur-sm pointer-events-none">
-              {level === 3 ? (
-                <span className="text-rose-400 font-bold flex items-center gap-1">
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>¡Aparta la cesta de las bombas 💣!</span>
-                </span>
-              ) : (
-                <span>Arrastra la cesta para recoger las formas</span>
-              )}
-            </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-slate-400 px-2">
+          {/* Instrucción de juego (fuera del lienzo para no tapar la arena) */}
+          <p className="flex items-center justify-center gap-1.5 text-center text-xs sm:text-sm font-bold px-2">
+            {level === 3 ? (
+              <>
+                <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+                <span className="text-rose-400">¡Aparta la cesta de las bombas 💣!</span>
+              </>
+            ) : (
+              <span className="text-emerald-300/90">Arrastra la cesta para recoger las formas</span>
+            )}
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center text-xs text-slate-400 px-2">
             <span>Control táctil: Pulsa y arrastra sobre la cesta</span>
             <span>Teclado: Flechas ← / → o teclas A / D</span>
           </div>
@@ -1034,9 +1042,9 @@ export const RecogeObjetosGame: React.FC<BaseGameProps> = ({
           <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
             <button
               onClick={handleStartGame}
-              className="w-full py-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-base shadow-lg transition active:scale-98 cursor-pointer flex items-center justify-center gap-2"
+              className="w-full px-5 py-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-base shadow-lg transition active:scale-98 cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              <RotateCcw className="w-5 h-5" />
+              <RotateCcw className="w-5 h-5 shrink-0" />
               <span>Jugar Otra Vez</span>
             </button>
 

@@ -19,6 +19,7 @@ import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { speech } from '../../services/speech';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 type Level = 1 | 2 | 3;
 
@@ -179,6 +180,13 @@ export const GloboAscensoGame: React.FC<BaseGameProps> = ({
 }) => {
   const [level, setLevel] = useState<Level>(1);
   const [gameState, setGameState] = useState<'setup' | 'playing' | 'paused' | 'gameover'>('setup');
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'playing',
+    keepAwake: gameState === 'playing',
+    onHidden: () => setGameState('paused'),
+  });
   const [score, setScore] = useState<number>(0);
   const [caught, setCaught] = useState<number>(0);
   const [mistakes, setMistakes] = useState<number>(0);
@@ -1149,7 +1157,10 @@ export const GloboAscensoGame: React.FC<BaseGameProps> = ({
               className="w-full max-w-[560px] h-auto aspect-[560/760] touch-none cursor-pointer"
             />
 
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-slate-900/80 border border-slate-700/80 px-3 py-1.5 rounded-full text-xs text-slate-300 backdrop-blur-sm pointer-events-none">
+          </div>
+
+          <div className="flex justify-center px-2">
+            <div className="bg-slate-900/80 border border-slate-700/80 px-3 py-1.5 rounded-full text-xs text-slate-300 text-center">
               {level === 3 ? (
                 <span className="text-rose-300 font-bold">¡Esquiva los globos negros!</span>
               ) : (
@@ -1188,7 +1199,7 @@ export const GloboAscensoGame: React.FC<BaseGameProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-slate-400 px-2 max-w-[560px] mx-auto">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-1 text-center text-xs text-slate-400 px-2 max-w-[560px] mx-auto">
             <span>Táctil: arrastra el dedo o usa los botones</span>
             <span>Teclado: ← → · A D</span>
           </div>
@@ -1279,9 +1290,9 @@ export const GloboAscensoGame: React.FC<BaseGameProps> = ({
           <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
             <button
               onClick={handleStartGame}
-              className="w-full py-4 bg-sky-400 hover:bg-sky-300 text-slate-950 font-black rounded-xl text-base shadow-lg transition active:scale-98 cursor-pointer flex items-center justify-center gap-2"
+              className="w-full px-5 py-4 bg-sky-400 hover:bg-sky-300 text-slate-950 font-black rounded-xl text-base shadow-lg transition active:scale-98 cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              <RotateCcw className="w-5 h-5" />
+              <RotateCcw className="w-5 h-5 shrink-0" />
               <span>Jugar Otra Vez</span>
             </button>
 

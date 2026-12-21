@@ -19,6 +19,7 @@ import {
 import { BaseGameProps } from '../../types';
 import { sound } from '../../services/sound';
 import { storage } from '../../services/storage';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 /**
  * El Clasificador — Tarea de inhibición con 3 fases progresivas:
@@ -89,7 +90,7 @@ export const ElClasificadorGame: React.FC<BaseGameProps> = ({
   onBackToMenu,
   onGameCompleted,
 }) => {
-  const [gameState, setGameState] = useState<'setup' | 'playing' | 'gameover'>('setup');
+  const [gameState, setGameState] = useState<'setup' | 'playing' | 'paused' | 'gameover'>('setup');
   const [phase, setPhase] = useState<Phase>(1);
   const [stimulus, setStimulus] = useState<StimulusKind | null>(null);
   const [remainingMs, setRemainingMs] = useState<number>(SESSION_MS);
@@ -101,6 +102,23 @@ export const ElClasificadorGame: React.FC<BaseGameProps> = ({
   const [phaseBanner, setPhaseBanner] = useState<string | null>(null);
   const [adaptiveLevel, setAdaptiveLevel] = useState<number>(SSD_START);
 
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'playing',
+    keepAwake: gameState === 'playing',
+    onHidden: () => {
+      runningRef.current = false;
+      if (sessionStartRef.current > 0) {
+        pausedElapsedRef.current = Math.min(SESSION_MS, performance.now() - sessionStartRef.current);
+      }
+      clearTimers();
+      setStimulus(null);
+      setPhaseBanner(null);
+      setFeedback(null);
+      setGameState('paused');
+    },
+  });
+
   // Engine refs (evitan cierres obsoletos en los temporizadores)
   const runningRef = useRef<boolean>(false);
   const sessionStartRef = useRef<number>(0);
@@ -111,6 +129,8 @@ export const ElClasificadorGame: React.FC<BaseGameProps> = ({
   const statsRef = useRef<SessionStats>({ ...EMPTY_STATS });
   const soundMutedRef = useRef<boolean>(false);
   const presentTrialRef = useRef<() => void>(() => {});
+  // Tiempo de sesión acumulado antes de pausar (reloj de pared congelable)
+  const pausedElapsedRef = useRef(0);
 
   const windowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -395,6 +415,7 @@ export const ElClasificadorGame: React.FC<BaseGameProps> = ({
   const startSession = useCallback(() => {
     clearTimers();
     sound.playClick();
+    pausedElapsedRef.current = 0;
 
     statsRef.current = { ...EMPTY_STATS };
     setSessionStats({ ...EMPTY_STATS });
@@ -413,7 +434,7 @@ export const ElClasificadorGame: React.FC<BaseGameProps> = ({
     setGameState('playing');
 
     runningRef.current = true;
-    sessionStartRef.current = performance.now();
+    sessionStartRef.current = performance.now() - pausedElapsedRef.current;
 
     // Cuenta atrás de la sesión (3 minutos)
     intervalRef.current = setInterval(() => {
@@ -691,17 +712,22 @@ export const ElClasificadorGame: React.FC<BaseGameProps> = ({
               <p className="text-neutral-400 font-bold text-sm animate-pulse">Prepárate…</p>
             )}
 
-            {/* Aviso flotante de fase */}
-            {phaseBanner && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-2xl bg-slate-900/90 text-amber-300 font-black text-xs sm:text-sm shadow-xl border border-amber-400/40 text-center max-w-[90%]">
+          </div>
+
+          {/* Aviso flotante de fase */}
+          {phaseBanner && (
+            <div className="flex justify-center">
+              <div className="px-4 py-2 rounded-2xl bg-slate-900/90 text-amber-300 font-black text-xs sm:text-sm shadow-xl border border-amber-400/40 text-center max-w-full">
                 {phaseBanner}
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Feedback del ensayo */}
-            {feedback && (
+          {/* Feedback del ensayo */}
+          {feedback && (
+            <div className="flex justify-center">
               <div
-                className={`absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-2xl font-black text-sm shadow-lg flex items-center gap-2 ${
+                className={`px-4 py-2 rounded-2xl font-black text-sm shadow-lg flex items-center gap-2 ${
                   feedback.tone === 'good'
                     ? 'bg-emerald-500 text-white'
                     : feedback.tone === 'bad'
@@ -713,8 +739,8 @@ export const ElClasificadorGame: React.FC<BaseGameProps> = ({
                 <span>{feedback.text}</span>
                 {lastRt !== null && <span className="opacity-80 font-bold">· {Math.round(lastRt)} ms</span>}
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Botones grandes Izquierda / Derecha */}
           <div className="grid grid-cols-2 gap-4 sm:gap-6 max-w-2xl mx-auto">
@@ -751,6 +777,29 @@ export const ElClasificadorGame: React.FC<BaseGameProps> = ({
               Frenos correctos: <span className="text-white">{sessionStats.stopSuccess}</span>
             </span>
           </div>
+        </div>
+      )}
+
+      {/* VISTA 2b: PAUSA */}
+      {gameState === 'paused' && (
+        <div className="bg-slate-800/90 border border-slate-700/80 rounded-3xl p-6 sm:p-10 space-y-8 shadow-xl text-center mx-auto">
+          <div className="w-16 h-16 rounded-2xl bg-amber-400/20 text-amber-400 mx-auto flex items-center justify-center shadow-lg border border-amber-400/30">
+            <Play className="w-9 h-9" />
+          </div>
+          <div className="space-y-3">
+            <h2 className="text-3xl font-black text-white">Sesión en pausa</h2>
+            <p className="text-slate-300 text-sm">
+              Has salido de la aplicación. El cronómetro está detenido en {mm}:{ss}.
+              Pulsa para continuar la sesión.
+            </p>
+          </div>
+          <button
+            onClick={startSession}
+            className="px-8 py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-base transition-colors cursor-pointer inline-flex items-center gap-2"
+          >
+            <Play className="w-5 h-5" />
+            Continuar
+          </button>
         </div>
       )}
 

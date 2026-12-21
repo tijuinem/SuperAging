@@ -13,6 +13,7 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: null,
+        // Sin "injectManifest" ni precache masivo: ver workbox.runtimeCaching más abajo.
         includeAssets: ['favicon.png', 'apple-touch-icon.png', 'icon.svg', 'icon-maskable.svg', 'icon.ico'],
         manifest: {
           id: '/',
@@ -52,10 +53,56 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,woff,woff2,mp3,ogg}'],
+          // NO se precachea todo el build. Antes se precacheaban ~12 MB (48 carátulas
+          // de ~200 KB + el JS de todos los juegos). En conexiones lentas o móviles,
+          // la instalación del service worker agotaba el tiempo de espera y dejaba el
+          // SW a medias: Chrome servía una versión cacheada e incompleta (pantalla
+          // en blanco), y el modo incógnito fallaba porque la instalación nunca
+          // terminaba. Ahora solo se precachea el shell mínimo (HTML + favicons) y
+          // los assets se cachean bajo demanda con límites de tamaño y antigüedad.
+          globPatterns: ['**/*.{html,ico,svg}', 'favicon.png', 'apple-touch-icon.png'],
+          // Un build nuevo sustituye al anterior en la siguiente visita.
+          skipWaiting: true,
+          clientsClaim: true,
+          cleanupOutdatedCaches: true,
+          navigateFallback: 'index.html',
+          runtimeCaching: [
+            {
+              // Carátulas, iconos y sonidos: cache-first, tope de tamaño y de entradas.
+              urlPattern: /\.(?:jpg|jpeg|png|webp|mp3|ogg|wav|woff2?)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'superaging-media',
+                expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              // JS/CSS de los juegos (lazy chunks): cache-first acotado.
+              urlPattern: /\.(?:js|css)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'superaging-assets',
+                expiration: { maxEntries: 150, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              // Navegación (HTML): red primero, caché si no hay conexión.
+              urlPattern: ({ request }) => request.mode === 'navigate',
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'superaging-pages',
+                networkTimeoutSeconds: 5,
+                expiration: { maxEntries: 10 },
+              },
+            },
+          ],
         },
         devOptions: {
-          enabled: true,
+          // En `vite dev` el service worker interfería con el HMR y podía servir
+          // una versión antigua del bundle (confusión típica en Chrome/incógnito).
+          enabled: false,
         },
       }),
     ],

@@ -1,11 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { ArrowLeft, Award, Check, Eye, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, Award, Check, Eye, RotateCcw, X, Play } from 'lucide-react';
 import { BaseGameProps, DifficultyLevel, Language } from '../../types';
 import { sound } from '../../services/sound';
 import { speech } from '../../services/speech';
 import { storage } from '../../services/storage';
 import { translations } from '../../i18n/translations';
 import { useGameTimeouts } from '../../hooks/useGameTimeouts';
+import { usePageVisibilityGuard } from '../../hooks/usePageVisibilityGuard';
 
 /**
  * ---------------------------------------------------------------------------
@@ -346,9 +347,9 @@ export const ImagenClonadaGame: React.FC<BaseGameProps> = ({
 }) => {
   const t = translations[lang] || translations.es;
   const L = TEXTS[lang] || TEXTS.es;
-  const { setSafeTimeout, clearAllTimeouts } = useGameTimeouts();
+  const { setSafeTimeout, clearAllTimeouts, cancelPending } = useGameTimeouts();
 
-  const [gameState, setGameState] = useState<'SETUP' | 'PLAYING' | 'SUMMARY'>('SETUP');
+  const [gameState, setGameState] = useState<'SETUP' | 'PLAYING' | 'PAUSED' | 'SUMMARY'>('SETUP');
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('easy');
   const [round, setRound] = useState(1);
   const [hits, setHits] = useState(0);
@@ -361,6 +362,17 @@ export const ImagenClonadaGame: React.FC<BaseGameProps> = ({
   // Refs espejo para que el cierre de partida no lea valores obsoletos del estado
   const hitsRef = useRef(0);
   const scoreRef = useRef(0);
+
+  // Pausa automática al salir de la app + pantalla siempre encendida en partida
+  usePageVisibilityGuard({
+    active: gameState === 'PLAYING',
+    keepAwake: gameState === 'PLAYING',
+    onHidden: () => {
+      speech.stop();
+      cancelPending();
+      setGameState('PAUSED');
+    },
+  });
 
   const spawnRound = (roundNumber: number) => {
     if (roundNumber > TOTAL_ROUNDS) {
@@ -433,20 +445,20 @@ export const ImagenClonadaGame: React.FC<BaseGameProps> = ({
   return (
     <div className="space-y-6 mx-auto pb-12 select-none">
       {/* Cabecera */}
-      <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 shadow-lg">
+      <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 sm:gap-4 shadow-lg">
         <button
           onClick={onBackToMenu}
-          className="flex items-center gap-2 px-4 py-2.5 bg-slate-700/70 hover:bg-slate-600 active:bg-slate-500 text-slate-200 text-base font-semibold rounded-xl transition-colors cursor-pointer"
+          className="flex items-center gap-2 px-3 sm:px-4 py-2.5 bg-slate-700/70 hover:bg-slate-600 active:bg-slate-500 text-slate-200 text-base font-semibold rounded-xl transition-colors cursor-pointer shrink-0"
         >
           <ArrowLeft className="w-5 h-5 text-amber-400" />
-          <span>{t.common.backToMenu}</span>
+          <span className="hidden sm:inline">{t.common.backToMenu}</span>
         </button>
 
-        <span className="text-xl sm:text-2xl font-bold tracking-tight text-amber-300">
+        <span className="order-last w-full sm:order-none sm:w-auto sm:flex-1 min-w-0 text-center text-lg sm:text-2xl font-bold tracking-tight text-amber-300 truncate px-1">
           {t.games['imagen-clonada'].title}
         </span>
 
-        <div className="w-20" />
+        <div className="hidden sm:block w-20" />
       </div>
 
       {/* Body card */}
@@ -507,11 +519,11 @@ export const ImagenClonadaGame: React.FC<BaseGameProps> = ({
       {/* VISTA: JUGANDO */}
       {gameState === 'PLAYING' && (
         <div className="flex-1 flex flex-col space-y-4">
-          <div className="flex items-center justify-between bg-slate-800/80 px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 text-base">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 bg-slate-800/80 px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 text-base">
             <div>
               {t.common.round} {round} / {TOTAL_ROUNDS}
             </div>
-            <div className="flex items-center gap-4 font-semibold">
+            <div className="flex items-center gap-3 sm:gap-4 font-semibold">
               <span className="text-emerald-400">{t.common.hits}: {hits}</span>
               <span className="text-amber-300">{t.common.points}: {score}</span>
             </div>
@@ -573,6 +585,30 @@ export const ImagenClonadaGame: React.FC<BaseGameProps> = ({
             {wasCorrect === true && <span className="text-emerald-400">{L.correct}</span>}
             {wasCorrect === false && <span className="text-red-400">{L.wrong}</span>}
           </div>
+        </div>
+      )}
+
+      {/* VISTA: PAUSA */}
+      {gameState === 'PAUSED' && (
+        <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6 py-8">
+          <div className="w-20 h-20 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-amber-300">
+            <Play className="w-10 h-10 fill-current" />
+          </div>
+
+          <div className="space-y-1">
+            <h2 className="text-3xl font-extrabold text-white">Partida en pausa</h2>
+            <p className="text-slate-300 text-base">Has salido de la aplicación. Pulsa para continuar en la ronda {round}.</p>
+          </div>
+
+          <button
+            onClick={() => {
+              sound.playClick();
+              setGameState('PLAYING');
+            }}
+            className="px-10 py-4 bg-amber-400 hover:bg-amber-300 active:bg-amber-500 text-slate-950 font-extrabold text-xl rounded-2xl shadow-xl transition-transform active:scale-95 cursor-pointer"
+          >
+            {t.common.startPlaying}
+          </button>
         </div>
       )}
 
