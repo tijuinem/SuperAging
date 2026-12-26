@@ -65,14 +65,22 @@ export default function App() {
 
     document.documentElement.setAttribute('data-font-size', settings.fontSize);
     document.documentElement.setAttribute('data-high-contrast', settings.highContrast ? 'true' : 'false');
+    document.documentElement.setAttribute('lang', settings.language);
     document.title = settings.language === 'es'
       ? 'SuperAncianos - Estimulación Cognitiva para Personas Mayores'
       : 'SuperAging - Cognitive Training for Older Adults';
   }, [settings]);
 
+  // Idioma por defecto según el dominio público:
+  //   superancianos.* → español · superaging.vercel.* → inglés.
+  // En Electron (file://), localhost o el Worker se respeta lo guardado.
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hostname.includes('superancianos') && settings.language !== 'es') {
+    if (typeof window === 'undefined') return;
+    const host = window.location.hostname;
+    if (host.includes('superancianos') && settings.language !== 'es') {
       handleLanguageChange('es');
+    } else if (host.includes('superaging.vercel') && settings.language !== 'en') {
+      handleLanguageChange('en');
     }
   }, []);
 

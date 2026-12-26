@@ -9,6 +9,50 @@
     <meta property="og:description" content="Plataforma accesible de minijuegos cognitivos para personas mayores: cálculo mental, memoria, puzzles y agilidad mental. 100% offline y adaptable a cualquier dispositivo." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- Versiones de idioma por dominio (superaging = EN, superancianos = ES). -->
+    <link rel="alternate" hreflang="en" href="https://superaging.vercel.app/" />
+    <link rel="alternate" hreflang="es" href="https://superancianos.vercel.app/" />
+    <link rel="alternate" hreflang="x-default" href="https://superaging.vercel.app/" />
+    <script>
+      // SEO por dominio: ajusta lang, canonical y metas antes de que cargue React.
+      // Canonical autorreferencial para que Google indexe EN y ES como páginas
+      // distintas y no pliegue superancianos dentro de superaging (contenido gemelo).
+      (function () {
+        var host = location.hostname;
+        var isEs = host.indexOf('superancianos') !== -1;
+        var isEn = !isEs && host.indexOf('superaging.vercel') !== -1;
+        if (!isEs && !isEn) return;
+        var meta = isEs
+          ? {
+              lang: 'es',
+              url: 'https://superancianos.vercel.app/',
+              title: 'SuperAncianos - Estimulación Cognitiva para Personas Mayores',
+              desc: 'Plataforma accesible de minijuegos cognitivos para personas mayores: cálculo mental, memoria, puzzles y agilidad mental. 100% offline y adaptable a cualquier dispositivo.'
+            }
+          : {
+              lang: 'en',
+              url: 'https://superaging.vercel.app/',
+              title: 'SuperAging - Cognitive Training for Older Adults',
+              desc: 'Accessible cognitive training mini-games for older adults: mental math, memory, puzzles and mental agility. Free, offline-friendly and works on any device.'
+            };
+        document.documentElement.lang = meta.lang;
+        document.title = meta.title;
+        // Canonical autorreferencial creado en runtime y SIN valor por defecto:
+        // si un crawler no ejecuta JS, cada dominio se autocanonicaliza (correcto).
+        var canonical = document.createElement('link');
+        canonical.setAttribute('rel', 'canonical');
+        canonical.setAttribute('href', meta.url);
+        document.head.appendChild(canonical);
+        var set = function (selector, value) {
+          var el = document.querySelector(selector);
+          if (el) el.setAttribute('content', value);
+        };
+        set('meta[name="description"]', meta.desc);
+        set('meta[property="og:title"]', meta.title);
+        set('meta[property="og:description"]', meta.desc);
+        set('meta[property="og:url"]', meta.url);
+      })();
+    </script>
     <meta name="theme-color" content="#0f172a" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
