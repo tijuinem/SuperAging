@@ -1,6 +1,6 @@
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" />
-  <img src="https://img.shields.io/badge/version-2.6.0-green.svg" alt="Version 2.6.0" />
+  <img src="https://img.shields.io/badge/version-2.8.0-green.svg" alt="Version 2.8.0" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React" />
   <img src="https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white" alt="Vite" />

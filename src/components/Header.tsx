@@ -91,10 +91,10 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <img 
               src="./icon.png" 
-              alt="SuperAging Logo" 
+              alt={settings.language === 'es' ? 'SuperAncianos Logo' : 'SuperAging Logo'} 
               className="w-9 h-9 rounded-xl shadow-lg border border-slate-700 object-cover"
             />
-            <span>SuperAging</span>
+            <span>{settings.language === 'es' ? 'SuperAncianos' : 'SuperAging'}</span>
           </button>
         </div>
 

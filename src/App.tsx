@@ -65,7 +65,16 @@ export default function App() {
 
     document.documentElement.setAttribute('data-font-size', settings.fontSize);
     document.documentElement.setAttribute('data-high-contrast', settings.highContrast ? 'true' : 'false');
+    document.title = settings.language === 'es'
+      ? 'SuperAncianos - Estimulación Cognitiva para Personas Mayores'
+      : 'SuperAging - Cognitive Training for Older Adults';
   }, [settings]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hostname.includes('superancianos') && settings.language !== 'es') {
+      handleLanguageChange('es');
+    }
+  }, []);
 
   const handleUpdateSettings = (newSettings: UserSettings) => {
     setSettings(newSettings);
@@ -258,10 +267,10 @@ export default function App() {
                         casi todo el ancho, en tablet se limita y en PC (pantalla
                         grande) crece un poco más de tamaño. */}
                     <img
-                      src="./hero-cover.webp"
+                      src={settings.language === 'es' ? './superancianos-abuelo-volador.webp' : './hero-cover.webp'}
                       width={1024}
                       height={1024}
-                      alt={t.heroTitle}
+                      alt={settings.language === 'es' ? 'SuperAncianos' : t.heroTitle}
                       loading="eager"
                       className="w-full h-auto max-w-[280px] xs:max-w-[340px] sm:max-w-[440px] md:max-w-[520px] md:w-auto md:max-h-[320px] object-contain drop-shadow-2xl"
                     />
